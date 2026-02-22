@@ -34,6 +34,8 @@ The setup wizard will:
 
 ## Skills
 
+### Core Workflow
+
 | Skill | Description |
 |-------|-------------|
 | `/codelord:setup` | First-time onboarding wizard — creates your vault and configures the plugin |
@@ -42,10 +44,36 @@ The setup wizard will:
 | `/codelord:remember` | Knowledge capture — promotes a generalizable pattern to your vault |
 | `/codelord:done` | Session close — writes session log and updates vault state |
 
+### Navigation and Analysis
+
+| Skill | Description |
+|-------|-------------|
+| `/codelord:scan` | Codebase explorer — maps structure, stack, and conventions into your vault |
+| `/codelord:drift` | Divergence detector — checks specs vs vault patterns vs actual code |
+| `/codelord:graph [op]` | Knowledge graph analysis — health, orphans, clusters, hubs, synthesis opportunities |
+
+### Knowledge Graph Maintenance
+
+| Skill | Description |
+|-------|-------------|
+| `/codelord:connect [note]` | Forward connections — links a new note to existing vault notes |
+| `/codelord:update [note]` | Backward pass — updates older notes to reference a newly created one |
+| `/codelord:review [note]` | Quality audit — checks atomic note rules: one claim, valid links, good description |
+| `/codelord:weave` | Missing link finder — detects plain-text references that should be wiki links |
+
+### Knowledge Pipeline
+
+| Skill | Description |
+|-------|-------------|
+| `/codelord:seed [file]` | Queue a source file for full pipeline processing |
+| `/codelord:document` | Immediate processing — extracts claims from a source without queuing |
+| `/codelord:ralph N` | Phased queue processor — runs exactly N phases from the queue |
+| `/codelord:pipeline [file]` | Full pipeline orchestration — seed → extract → connect → review in one command |
+
 ## Philosophy
 
-**Vault = generalizable.** Patterns that apply across projects live in the vault.  
-**Specs = per-project.** What a feature should do lives in `specs/` alongside the code.  
+**Vault = generalizable.** Patterns that apply across projects live in the vault.
+**Specs = per-project.** What a feature should do lives in `eidos/` alongside the code.
 **Context = on-demand.** Load only what the current task needs. Never preload speculatively.
 
 ## License
