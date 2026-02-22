@@ -101,6 +101,10 @@ The setup wizard will:
 | `/codelord:ralph N` | Phased queue processor — runs exactly N phases from the queue |
 | `/codelord:pipeline [file]` | Full pipeline orchestration — seed → extract → connect → review in one command |
 
+## Recommended Tools
+
+**[Obsidian](https://obsidian.md)** — open your vault as an Obsidian vault to visualize the knowledge graph. Wiki links between notes become navigable edges. The graph view shows clusters, orphans, and synthesis opportunities that are hard to see in plain text.
+
 ## Recommended Companion
 
 Install **[superpowers](https://github.com/obra/superpowers)** alongside codelord.
