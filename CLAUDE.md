@@ -17,7 +17,7 @@ Context is finite. Every token counts. Load only what the current project and ta
 **At session start:**
 - Run `/codelord:vault` to load vault context for current project
 - Read the project map + only notes directly relevant to the current task
-- Check for existing spec in `specs/` before starting any implementation
+- Check for existing spec in `eidos/` before starting any implementation
 
 **During work:**
 - Load spec for current task before any implementation
@@ -32,27 +32,14 @@ Context is finite. Every token counts. Load only what the current project and ta
 
 Every feature starts with a spec.
 
-- Specs live in `specs/` directory in project root (or `eidos/` for eidos-compatible projects)
+- Specs live in `eidos/` directory in project root
 - Specs describe behaviour, not implementation
 - Read the relevant spec before implementing anything
 - Implementation must match the spec — if they diverge, surface it explicitly, don't silently drift
 - If the spec is wrong, update the spec before updating the code, not after
 - Mapping sections in specs track which files implement which behaviours
 
-**Spec format:**
-```markdown
-# spec: <feature name>
-
-## Purpose
-What this feature does and why it exists.
-
-## Behaviour
-- <claim 1>
-- <claim 2>
-
-## Mapping
-- `<file>` — implements <behaviour>
-```
+**Spec format:** eidos format — `tldr` frontmatter, then Target, Behaviour, Verification, Interactions, Mapping sections. See `eidos/` for examples.
 
 ## Knowledge Accumulation
 
@@ -96,9 +83,8 @@ Check for skills before any action. If there's a 1% chance a skill applies, invo
 
 ## Vault Configuration
 
-After running `/codelord:setup`, the user's vault path is stored in this file.
-
-**Vault path:** (set during setup)
+Vault path is stored in `.codelord-config` in the plugin root after running `/codelord:setup`.
+This file is gitignored — each user has their own local copy.
 
 ## Three Daily Habits
 
