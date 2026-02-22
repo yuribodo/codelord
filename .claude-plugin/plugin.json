@@ -1,0 +1,10 @@
+{
+  "name": "codelord",
+  "version": "1.0.0",
+  "description": "The supreme being of code. Spec-driven development + growing knowledge base. One plugin, one identity.",
+  "author": {
+    "name": "Mario"
+  },
+  "license": "MIT",
+  "keywords": ["spec-driven", "knowledge-vault", "dev-workflow", "tdd", "code-quality"]
+}
