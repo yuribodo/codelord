@@ -10,7 +10,7 @@ description: <one sentence adding info beyond title, no period>
 type: pattern | decision | learning | reference | how-to
 status: preliminary | active
 technology: <primary tech or omit if language-agnostic>
-topics: ["[[knowledge map name]]"]
+topics: ["[[knowledge map name]]"]   # omit if no maps exist yet
 created: YYYY-MM-DD
 ---
 
@@ -27,7 +27,7 @@ created: YYYY-MM-DD
 - **description must add new info** — don't restate the title. Add scope, mechanism, or implication
 - **Body expands the claim** — 2-5 sentences. Not a summary, not a how-to. An expansion of the title's claim.
 - **Every note links forward** — at least one `[[wiki link]]` to a related note or knowledge map
-- **topics field connects to maps** — use `["[[map name]]"]` to make the note discoverable
+- **topics field connects to maps** — use `["[[map name]]"]` to make the note discoverable. Omit if your vault has no knowledge maps yet.
 
 ## Examples
 
