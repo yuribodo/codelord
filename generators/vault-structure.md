@@ -6,15 +6,19 @@ This template describes the folder structure and initial files created by `/code
 
 ```
 vault/
+├── inbox/           ← source files waiting to be processed
+│   └── archive/     ← sources after seeding (permanent record)
 ├── notes/           ← atomic dev knowledge notes (one insight per file)
 ├── projects/        ← project knowledge maps
-│   └── _template.md ← project map template
+│   └── _template.md
 ├── self/
-│   ├── identity.md  ← user profile: stack, preferences, working style
-│   └── goals.md     ← dev goals and current focus areas
+│   ├── identity.md
+│   └── goals.md
 └── ops/
-    ├── config.yaml  ← vault configuration
-    └── sessions/    ← session logs (written by /codelord:done)
+    ├── config.yaml
+    ├── sessions/    ← session logs (written by /codelord:done)
+    └── queue/       ← processing queue for /codelord:ralph pipeline
+        └── queue.json ← task queue (phase-tracked per claim)
 ```
 
 ## Initial Files
@@ -63,3 +67,15 @@ codelord:
 
 ### ops/sessions/
 Empty directory at init. Session logs written here by `/codelord:done`.
+
+### inbox/
+Drop source files here for processing via `/codelord:pipeline`. Sources are archived after seeding.
+
+### inbox/archive/
+Permanent archive of all processed sources. Created by `/codelord:seed`. Format: `YYYY-MM-DD-<slug>/`.
+
+### ops/queue/
+Processing queue for the ralph pipeline. Contains:
+- `queue.json` — task queue tracking all claims through phases (create → connect → update → review)
+- Per-claim task files (`<batch>-NNN.md`) — context and phase state for each claim
+- `archive/` — completed task files after processing

@@ -81,10 +81,18 @@ Check for skills before any action. If there's a 1% chance a skill applies, invo
 | Session start in a known project | `/codelord:vault` |
 | Before any implementation work | `/codelord:spec` |
 | Read an article, doc, or post worth capturing | `/codelord:document` |
-| Discovered a generalizable pattern | `/codelord:remember` |
+| Queue a source for full pipeline processing | `/codelord:seed` |
+| Process queue (one phase at a time, isolated context) | `/codelord:ralph N` |
+| Full pipeline: seed → extract → connect → review | `/codelord:pipeline [file]` |
+| Discovered a generalizable pattern from current work | `/codelord:remember` |
+| Connect a new note to the rest of the vault | `/codelord:connect [note]` |
+| Backward pass — update old notes to reference new one | `/codelord:update [note]` |
+| Quality audit on a note | `/codelord:review [note]` |
 | End of productive session | `/codelord:done` |
 | Vault health, orphans, synthesis gaps | `/codelord:graph` |
 | "What connects to [[X]]?" or "Where does [[X]] lead?" | `/codelord:graph backward/forward [[X]]` |
+| Find missing wiki links in vault | `/codelord:weave` |
+| Check spec/vault/code divergence | `/codelord:drift` |
 
 ## Vault Configuration
 

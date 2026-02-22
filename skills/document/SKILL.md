@@ -202,3 +202,114 @@ If no relevant map exists and 3+ new notes cluster around a topic, offer to crea
 | User pastes raw text | Treat as file content, proceed normally |
 | All candidates are duplicates | Report enrichment opportunities; don't create redundant notes |
 | Source is in another language | Extract and write notes in English (the vault language) |
+
+---
+
+## Handoff Mode (--handoff flag)
+
+When invoked with `--handoff` (by `/codelord:ralph`), the extraction flow changes:
+
+1. Steps 1-5 run identically (load source, orient, extract, present findings)
+2. User approval is still required — ralph shows extraction results before proceeding
+3. **Instead of creating notes directly**, create per-claim task files in `$VAULT_PATH/ops/queue/`
+4. Update `$VAULT_PATH/ops/queue/queue.json` with new task entries
+5. Output CODELORD HANDOFF block
+
+### Per-Claim Task Files
+
+Read `next_claim_start` from the extract task file (`$VAULT_PATH/ops/queue/SLUG.md`) to get the starting claim number.
+
+For each approved claim, create `$VAULT_PATH/ops/queue/SLUG-NNN.md`:
+
+```markdown
+---
+claim: "[the claim as a sentence]"
+classification: closed | open
+source_task: SLUG
+semantic_neighbor: "[related existing note title]" | null
+---
+
+# Claim NNN: [claim title]
+
+Source: [[SLUG]] 
+
+## Extract Notes
+
+[Why this claim was extracted. Type. What it adds. If semantic neighbor found, why it's DISTINCT not duplicate.]
+
+---
+
+## Create
+(to be filled by create phase)
+
+## Connect
+(to be filled by connect phase)
+
+## Update
+(to be filled by update phase)
+
+## Review
+(to be filled by review phase)
+```
+
+### Queue Updates
+
+Add one entry per claim to `$VAULT_PATH/ops/queue/queue.json`:
+
+```json
+{
+  "id": "claim-NNN",
+  "type": "claim",
+  "status": "pending",
+  "target": "[claim title]",
+  "batch": "SLUG",
+  "file": "SLUG-NNN.md",
+  "current_phase": "create",
+  "completed_phases": [],
+  "created": "[ISO timestamp]"
+}
+```
+
+For enrichments:
+```json
+{
+  "id": "enrich-NNN",
+  "type": "enrichment",
+  "status": "pending",
+  "target": "[existing note title]",
+  "source_detail": "[what to add]",
+  "batch": "SLUG",
+  "file": "SLUG-NNN.md",
+  "current_phase": "enrich",
+  "completed_phases": [],
+  "created": "[ISO timestamp]"
+}
+```
+
+### CODELORD HANDOFF Output
+
+After creating task files and updating queue:
+
+```
+=== CODELORD HANDOFF: extract ===
+Target: SLUG
+
+Work Done:
+- Extracted N claims from SOURCE
+- Created claim files: SLUG-NNN.md through SLUG-MMM.md
+- Created M enrichment files (if any)
+
+Files Modified:
+- $VAULT_PATH/ops/queue/SLUG-NNN.md ... (claim files)
+- $VAULT_PATH/ops/queue/queue.json
+
+Learnings:
+- [Friction]: NONE
+- [Process gap]: NONE
+
+Queue Updates:
+- Mark extract task SLUG: done
+- Created N claim entries (current_phase: create)
+- Created M enrichment entries (current_phase: enrich)
+=== END HANDOFF ===
+```

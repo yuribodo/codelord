@@ -96,6 +96,21 @@ mkdir -p "$VAULT_PATH"
 cd "$VAULT_PATH"
 git init
 mkdir -p notes projects self ops/sessions
+
+# Create inbox and queue infrastructure
+mkdir -p "$VAULT_PATH/inbox/archive"
+mkdir -p "$VAULT_PATH/ops/queue/archive"
+
+# Create empty queue
+cat > "$VAULT_PATH/ops/queue/queue.json" << 'QEOF'
+{
+  "phase_order": {
+    "claim": ["create", "connect", "update", "review"],
+    "enrichment": ["enrich", "connect", "update", "review"]
+  },
+  "tasks": []
+}
+QEOF
 ```
 
 Create `projects/_template.md` by reading the template from the plugin:
@@ -221,6 +236,10 @@ Output:
   Optional:  /codelord:remember
      When you find a pattern that applies beyond this project,
      promote it to your vault as an atomic note.
+
+  Pipeline:  /codelord:pipeline [file]
+     When you read something worth capturing — drop it in vault/inbox/,
+     then run /codelord:pipeline to extract and connect all insights automatically.
 
   You're ready. Start your next session with /codelord:vault.
 ```
