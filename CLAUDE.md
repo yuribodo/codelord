@@ -40,7 +40,7 @@ Context is finite. Every token counts. Load only what the current project and ta
 **At session start:**
 - Run `/codelord:vault` to load vault context for current project
 - Read the project map + only notes directly relevant to the current task
-- Check for existing spec in `eidos/` before starting any implementation
+- Check for existing spec in `decrees/` before starting any implementation
 
 **During work:**
 - Load spec for current task before any implementation
@@ -55,14 +55,14 @@ Context is finite. Every token counts. Load only what the current project and ta
 
 Every feature starts with a spec.
 
-- Specs live in `eidos/` directory in project root
+- Specs live in `decrees/` directory in project root
 - Specs describe behaviour, not implementation
 - Read the relevant spec before implementing anything
 - Implementation must match the spec — if they diverge, surface it explicitly, don't silently drift
 - If the spec is wrong, update the spec before updating the code, not after
 - Mapping sections in specs track which files implement which behaviours
 
-**Spec format:** eidos format — `tldr` frontmatter, then Target, Behaviour, Verification, Interactions, Mapping sections. See `eidos/` for examples.
+**Spec format:** `tldr` frontmatter, then Target, Behaviour, Verification, Interactions, Mapping sections. See `decrees/` for examples.
 
 ## Knowledge Accumulation
 

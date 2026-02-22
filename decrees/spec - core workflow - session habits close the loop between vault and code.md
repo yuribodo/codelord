@@ -40,14 +40,14 @@ via `grep "^vault_path=" ... | cut -d'=' -f2`.
 
 - Run `/codelord:setup` in a clean environment — vault is created, `.codelord-config` is written, not CLAUDE.md
 - Run `/codelord:vault` — loads project map if it exists, offers to create one if not, completes in under 10 seconds
-- Run `/codelord:spec` — asks what you are working on, creates spec in `eidos/` if present, else `specs/`
+- Run `/codelord:spec` — asks what you are working on, creates spec in `decrees/` if present, else `specs/`
 - Run `/codelord:done` — session log appears in `vault/ops/sessions/`, project map session history is updated
 - Run `/codelord:remember "pattern claim"` — atomic note created in `vault/notes/`, project map updated
 
 ## Interactions
 
 - [[spec - knowledge pipeline - phased processing respects context limits]] — pipeline skills use the same `.codelord-config` vault path mechanism
-- [[spec - navigation and analysis - spec and vault health are complementary views of drift]] — drift skill reads specs from `eidos/` written by this workflow
+- [[spec - navigation and analysis - spec and vault health are complementary views of drift]] — drift skill reads specs from `decrees/` written by this workflow
 - [[spec - knowledge graph maintenance - vault notes stay connected through four dedicated skills]] — notes created by `remember` feed into the graph maintenance cycle
 
 ## Mapping

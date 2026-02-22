@@ -74,8 +74,8 @@ find "$REPO_ROOT/src" -maxdepth 3 -type d 2>/dev/null || find "$REPO_ROOT" -maxd
 # Test structure
 find "$REPO_ROOT" -maxdepth 4 -type d -name "__tests__" -o -name "tests" -o -name "test" -o -name "spec" -o -name "__spec__" 2>/dev/null | grep -v node_modules | head -10
 
-# Spec/eidos directory (existing spec-driven setup)
-ls "$REPO_ROOT/specs" 2>/dev/null || ls "$REPO_ROOT/eidos" 2>/dev/null || echo "no-specs-dir"
+# Spec/decrees directory (existing spec-driven setup)
+ls "$REPO_ROOT/specs" 2>/dev/null || ls "$REPO_ROOT/decrees" 2>/dev/null || echo "no-specs-dir"
 ```
 
 Read key files based on what was found:
@@ -153,7 +153,7 @@ find "$REPO_ROOT/src" -type d -name "services" -o -name "domain" -o -name "lib" 
 
 ```bash
 ls "$REPO_ROOT/specs"/*.md 2>/dev/null | head -20
-ls "$REPO_ROOT/eidos"/*.md 2>/dev/null | head -20
+ls "$REPO_ROOT/decrees"/*.md 2>/dev/null | head -20
 ls "$REPO_ROOT/memory"/*.md 2>/dev/null | head -10
 ```
 

@@ -37,7 +37,7 @@ and structure visible — none of them modify anything, they only report.
 ## Interactions
 
 - Depends on [[spec - core workflow - session habits close the loop between vault and code]] for vault path and spec location
-- `drift` reads specs from `eidos/` if present, falls back to `specs/`
+- `drift` reads specs from `decrees/` if present, falls back to `specs/`
 - `graph` results feed action suggestions toward [[spec - knowledge graph maintenance - vault notes stay connected through four dedicated skills]]
 
 ## Mapping

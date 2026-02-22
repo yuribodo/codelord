@@ -94,8 +94,8 @@ Rule: if you would not reference this note in the next 10 minutes of work, skip 
 ```bash
 # Check for spec directory in current project
 SPEC_DIR="specs"
-if [ -d "eidos" ]; then
-  SPEC_DIR="eidos"
+if [ -d "decrees" ]; then
+  SPEC_DIR="decrees"
 fi
 
 if [ -d "$SPEC_DIR" ]; then

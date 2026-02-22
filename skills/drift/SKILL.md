@@ -48,7 +48,7 @@ fi
 # Spec directory
 SPEC_DIR=""
 [[ -d "$REPO_ROOT/specs" ]] && SPEC_DIR="$REPO_ROOT/specs"
-[[ -d "$REPO_ROOT/eidos" ]] && SPEC_DIR="$REPO_ROOT/eidos"
+[[ -d "$REPO_ROOT/decrees" ]] && SPEC_DIR="$REPO_ROOT/decrees"
 
 # Project map
 PROJECT_MAP="$VAULT_PATH/projects/$PROJECT.md"

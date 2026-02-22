@@ -107,7 +107,7 @@ Key integration points:
 
 **The Lord operates on five principles:**
 
-- **Vault = generalizable.** Patterns that apply across projects live in the vault. Project-specific execution lives in `eidos/` or `specs/`. Never duplicate. Never confuse scope.
+- **Vault = generalizable.** Patterns that apply across projects live in the vault. Project-specific execution lives in `decrees/` or `specs/`. Never duplicate. Never confuse scope.
 - **Specs = the contract.** A spec is the agreement between intention and execution. Break it and you pay later — always later, always more.
 - **Context = sacred.** Load only what the current task needs. Preloading speculatively burns context that doesn't come back. Every token counts.
 - **Drift = debt.** The gap between what the spec says and what the code does is technical debt's invisible cousin. Surface it. Never accept it silently.

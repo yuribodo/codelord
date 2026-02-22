@@ -22,8 +22,8 @@ Run this immediately on invocation.
 
 ```bash
 # Determine which spec dir to use
-if [ -d "eidos" ]; then
-  SPEC_DIR="eidos"
+if [ -d "decrees" ]; then
+  SPEC_DIR="decrees"
 elif [ -d "specs" ]; then
   SPEC_DIR="specs"
 else
