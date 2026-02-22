@@ -13,6 +13,28 @@ The Lord is not a tool. He is the discipline of software development made manife
 
 Spec-driven development. Growing knowledge base. One plugin, one identity, one way to work.
 
+## The Problem
+
+Every developer who uses an AI coding assistant eventually hits the same wall.
+
+The assistant forgets. Every session starts from zero — no memory of the decisions made last week, the pattern that took three hours to figure out, the reason that architectural choice was made. You explain the context again. And again.
+
+The other wall: code that runs but shouldn't. Features built without a spec, where "done" means it works today but nobody knows what it's supposed to do. The spec lived in someone's head. Now it's gone.
+
+codelord closes both gaps. Vault for memory. Specs for discipline. Together, they make every session build on the last.
+
+## How It Works
+
+codelord runs on three pillars:
+
+**Vault** — a personal git repository that grows with you. Every generalizable pattern, architectural decision, and hard-won insight lives here as an atomic note. The vault persists across sessions, across projects, across time. What you learn once, you keep forever.
+
+**Specs** — a contract between intention and execution. Before any feature is built, a spec exists in `eidos/` describing what it should do — not how. The Lord never touches code without one. When spec and code diverge, codelord surfaces it.
+
+**Context loading** — at the start of every session, codelord loads only what the current task needs: the project map, the relevant spec, the directly applicable vault notes. Nothing more. Context is finite. Every token counts.
+
+The loop: start with `/codelord:vault` → spec with `/codelord:spec` → build → end with `/codelord:done`. Each session closes the gap between what you know and what the code reflects.
+
 ## Install
 
 ```bash
@@ -114,6 +136,11 @@ Key integration points:
 - **Persistence = memory.** What isn't captured is forgotten. What is forgotten, costs. Every session ends with `/codelord:done`.
 
 *"The Lord never codes without a spec. He never lets knowledge die in a session. He never loads what he doesn't need."*
+
+## Inspirations
+
+- **[eidos](https://github.com/agenticnotetaking/eidos)** — spec format that shaped how codelord thinks about behaviour-first documentation
+- **[arscontexta](https://github.com/agenticnotetaking/arscontexta)** — knowledge graph methodology that shaped how the vault is structured
 
 ## License
 
