@@ -2,6 +2,10 @@
 name: setup
 description: First-time onboarding wizard. Creates the user's vault, scaffolds initial files, and configures codelord. Run once when installing the plugin for the first time.
 user-invocable: true
+allowed-tools: Read, Write, Edit, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:setup
@@ -202,12 +206,14 @@ git commit -m "init: codelord vault"
 
 ## Step 5: Configure Plugin
 
-Update the `## Vault Configuration` section in the plugin's CLAUDE.md to record the vault path:
+Write the vault path to the plugin's config file:
 
-Find the line `**Vault path:** (set during setup)` in CLAUDE.md and replace it with:
-`**Vault path:** VAULT_PATH`
+```bash
+echo "vault_path=$VAULT_PATH" > "${CLAUDE_PLUGIN_ROOT}/.codelord-config"
+```
 
-This tells future sessions where the vault is.
+This file is gitignored — each user has their own local copy.
+The line `vault_path=VAULT_PATH` stores the path for all future sessions.
 
 ---
 
@@ -238,7 +244,7 @@ Output:
      promote it to your vault as an atomic note.
 
   Pipeline:  /codelord:pipeline [file]
-     When you read something worth capturing � drop it in vault/inbox/,
+     When you read something worth capturing � drop it in vault/inbox/,
      then run /codelord:pipeline to extract and connect all insights automatically.
 
   You're ready. Start your next session with /codelord:vault.
@@ -251,5 +257,7 @@ Output:
 Ask:
 > Would you like me to suggest relevant skills for your stack? (yes / no)
 
-If yes: invoke the `find-skills` skill with their stack as context.
+If yes: invoke the `find-skills` skill (from Vercel Labs —
+install from https://skills.sh/vercel-labs/skills/find-skills if not available)
+with their stack as context.
 If no: end the setup.

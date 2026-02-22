@@ -3,6 +3,9 @@ name: connect
 description: Forward connections phase. Finds connections between a newly created vault note and existing notes, adds inline wiki links, updates knowledge maps. Run after creating a note. Supports --handoff for /codelord:ralph. Triggers on "/codelord:connect", "/connect [note]", "find connections for", "link this note".
 user-invocable: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:connect
@@ -22,7 +25,14 @@ Parse:
 
 ## Step 0: Find Vault Path
 
-Read `## Vault Configuration` from plugin CLAUDE.md. If not configured: stop.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
+
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty: stop.
 
 ---
 

@@ -3,6 +3,9 @@ name: review
 description: Quality verification phase. Three components — recite (cold-read prediction test), validate (schema compliance), check (health diagnostics). Run as final pipeline phase or standalone note audit. Supports --handoff for /codelord:ralph. Triggers on "/codelord:review", "/review [note]", "verify note quality", "check note health".
 user-invocable: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:review
@@ -23,7 +26,14 @@ Parse:
 
 ## Step 0: Find Vault Path
 
-Read `## Vault Configuration` from plugin CLAUDE.md. If not configured: stop.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
+
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty: stop.
 
 ---
 

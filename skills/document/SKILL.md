@@ -3,6 +3,9 @@ name: document
 description: Extract dev knowledge from external sources into vault atomic notes. Accepts URLs, local files, or pasted text. Presents findings for approval before writing anything. Triggers on "/codelord:document", "document this", "extract insights from", "save what I learned from".
 user-invocable: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, WebFetch, WebSearch
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:document
@@ -24,9 +27,14 @@ Parse immediately:
 
 ## Step 1: Find Vault Path
 
-Read the `## Vault Configuration` section of the plugin's CLAUDE.md to get the vault path.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
 
-If vault path is not configured: `Run /codelord:setup first.` Then stop.
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty: `Run /codelord:setup first.` Then stop.
 
 ---
 

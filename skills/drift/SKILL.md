@@ -3,6 +3,9 @@ name: drift
 description: Detect divergence between the vault's knowledge and project reality. Three modes — spec/vault (do project specs contradict vault patterns?), vault/code (do vault patterns match actual code conventions?), staleness (are vault notes about current-project tech up to date?). Unique to codelord — bridges spec-driven dev and knowledge vault. Triggers on "/codelord:drift", "check drift", "spec vs vault", "are my specs aligned".
 user-invocable: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:drift
@@ -26,7 +29,14 @@ Parse:
 
 ## Step 0: Find Vault and Project Context
 
-Read vault path from plugin CLAUDE.md.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
+
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty: `Run /codelord:setup first.` Stop.
 
 ```bash
 # Current project

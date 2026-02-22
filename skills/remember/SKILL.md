@@ -2,6 +2,10 @@
 name: remember
 description: Knowledge capture. Promotes a generalizable pattern from the current project to the vault as an atomic note. Use when you discover something that applies beyond this project.
 user-invocable: true
+allowed-tools: Read, Write, Edit, Grep, Glob, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:remember
@@ -20,9 +24,14 @@ Parse immediately:
 
 ## Step 1: Find Vault Path
 
-Read the `## Vault Configuration` section of the plugin's CLAUDE.md to get the vault path.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
 
-If vault path is not configured: `Run /codelord:setup first.` Then stop.
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty: `Run /codelord:setup first.` Then stop.
 
 ---
 

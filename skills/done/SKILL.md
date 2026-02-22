@@ -2,6 +2,10 @@
 name: done
 description: Session close. Writes a session log to the vault, updates the project map's branch context, and promotes any patterns discovered during the session. Run at the end of every productive session.
 user-invocable: true
+allowed-tools: Read, Write, Edit, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:done
@@ -47,9 +51,14 @@ echo "REPO_NAME=$REPO_NAME"
 
 ## Step 2: Find Vault Path
 
-Read the `## Vault Configuration` section of the plugin's CLAUDE.md to get the vault path.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
 
-If vault path is not configured: proceed without vault operations (still write session summary to output).
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty: proceed without vault operations (still write session summary to output).
 
 SESSION_FILE = `$VAULT_PATH/ops/sessions/$TIMESTAMP-$BRANCH_SAFE.md`
 

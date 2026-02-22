@@ -2,6 +2,10 @@
 name: spec
 description: Spec-driven development wizard. Creates or updates a spec for the current feature before implementation. Surfaces spec/code drift. Triggers before any implementation work.
 user-invocable: true
+allowed-tools: Read, Write, Edit, Glob, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:spec

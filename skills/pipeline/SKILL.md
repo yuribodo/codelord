@@ -3,6 +3,9 @@ name: pipeline
 description: End-to-end source processing. Seed → document (extract) → ralph (full pipeline per claim). One command for complete processing from raw source to connected, reviewed vault notes. Triggers on "/codelord:pipeline", "/pipeline [file]", "process this end to end", "full pipeline".
 user-invocable: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Task
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:pipeline
@@ -21,7 +24,14 @@ Parse:
 
 ## Step 0: Find Vault Path
 
-Read `## Vault Configuration` from plugin CLAUDE.md. If not configured: stop.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
+
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty: stop.
 
 ---
 

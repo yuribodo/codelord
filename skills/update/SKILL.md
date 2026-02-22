@@ -3,6 +3,9 @@ name: update
 description: Backward connections phase. Finds existing vault notes that should link to a newly created note but don't. Adds links FROM older notes TO the new one. Supports --handoff for /codelord:ralph. Triggers on "/codelord:update", "/update [note]", "backward pass", "update old notes".
 user-invocable: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:update
@@ -26,7 +29,14 @@ Parse:
 
 ## Step 0: Find Vault Path
 
-Read `## Vault Configuration` from plugin CLAUDE.md. If not configured: stop.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
+
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty: stop.
 
 ---
 

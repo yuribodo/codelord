@@ -3,6 +3,10 @@ name: graph
 description: Knowledge graph analysis for the dev vault. Reveals structural properties — density, orphans, synthesis opportunities, critical bridges, topic clusters, and influence ranking. Triggers on "/codelord:graph", "/graph health", "find synthesis opportunities", "what connects to [[X]]".
 user-invocable: true
 argument-hint: "[operation] [target] — operations: health, triangles, bridges, clusters, hubs, siblings, forward, backward, query"
+allowed-tools: Read, Grep, Glob, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:graph
@@ -24,9 +28,14 @@ Parse the operation from arguments:
 
 ## Step 0: Find Vault Path
 
-Read the `## Vault Configuration` section of the plugin's CLAUDE.md to get the vault path.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
 
-If vault path is not configured:
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty:
 ```
 --=={ codelord:graph }==--
 

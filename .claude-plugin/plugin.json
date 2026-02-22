@@ -6,5 +6,9 @@
     "name": "Mario"
   },
   "license": "MIT",
-  "keywords": ["spec-driven", "knowledge-vault", "dev-workflow", "tdd", "code-quality"]
+  "keywords": ["spec-driven", "knowledge-vault", "dev-workflow", "tdd", "code-quality"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yuribodo/codelord"
+  }
 }

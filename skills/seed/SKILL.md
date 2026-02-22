@@ -3,6 +3,9 @@ name: seed
 description: Add a source file to the processing queue. Checks for duplicates, creates archive folder, moves source, creates extract task, updates queue. Run before /codelord:ralph to queue a source for full pipeline processing. Triggers on "/codelord:seed", "/seed [file]", "queue this for processing".
 user-invocable: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:seed
@@ -19,7 +22,14 @@ If no target: ask "What source would you like to queue? Provide a file path or U
 
 ## Step 0: Find Vault Path
 
-Read `## Vault Configuration` from plugin CLAUDE.md. If not configured: `Run /codelord:setup first.` Stop.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
+
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty: `Run /codelord:setup first.` Stop.
 
 ---
 

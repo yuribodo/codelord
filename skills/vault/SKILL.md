@@ -2,6 +2,10 @@
 name: vault
 description: 80/20 context loader. Loads project map and directly relevant notes at session start. Reports what was loaded. Offer to create project map if none exists.
 user-invocable: true
+allowed-tools: Read, Glob, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:vault
@@ -16,9 +20,14 @@ Run this immediately on invocation.
 
 ## Step 1: Find Vault Path
 
-Read the `## Vault Configuration` section of the plugin's CLAUDE.md to get the vault path.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
 
-If vault path is `(set during setup)` or missing:
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty:
 ```
 --=={ codelord:vault }==--
 

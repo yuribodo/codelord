@@ -3,6 +3,9 @@ name: weave
 description: Maintain the wiki-link graph in the vault. Two modes — discover missing links between notes that reference each other without linking, and prune broken/redundant links. Adapted from eidos:weave for the knowledge vault. Triggers on "/codelord:weave", "/weave", "find missing links", "prune broken links".
 user-invocable: true
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
+metadata:
+  author: codelord
+  version: "1.0.0"
 ---
 
 # codelord:weave
@@ -23,7 +26,14 @@ Parse:
 
 ## Step 0: Find Vault Path
 
-Read `## Vault Configuration` from plugin CLAUDE.md. If not configured: stop.
+Read the vault path from `${CLAUDE_PLUGIN_ROOT}/.codelord-config`.
+The file contains one line: `vault_path=<path>`.
+
+```bash
+VAULT_PATH=$(grep "^vault_path=" "${CLAUDE_PLUGIN_ROOT}/.codelord-config" 2>/dev/null | cut -d'=' -f2)
+```
+
+If the file doesn't exist or VAULT_PATH is empty: stop.
 
 ---
 
