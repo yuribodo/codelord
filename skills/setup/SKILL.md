@@ -25,12 +25,21 @@ Output exactly:
 ```
 --=={ codelord:setup }==--
 
-  Welcome. I'm the Lord — your spec-first, knowledge-accumulating dev partner.
+          ╭──────────────╮
+         ╱  ◉          ◉  ╲
+        │      ────────     │
+         ╲                 ╱
+          ╰──────┬─────────╯
+    ═════════════╪═════════════
+                 ║
+         T H E   L O R D
 
-  I'll help you:
-  1. Create your personal vault (a git repo for your dev knowledge)
+  I am the Lord. Spec-first. Vault-driven. Context-aware.
+
+  I will:
+  1. Create your personal vault — a git repo for your dev knowledge
   2. Configure codelord with your stack and preferences
-  3. Teach you the three daily habits that make this system work
+  3. Teach you the three daily habits that close the loop between code and knowledge
 
   This takes about 5 minutes. Let's start.
 ```

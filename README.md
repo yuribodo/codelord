@@ -1,8 +1,17 @@
+          ╭──────────────╮
+         ╱  ◉          ◉  ╲
+        │      ────────     │
+         ╲                 ╱
+          ╰──────┬─────────╯
+    ═════════════╪═════════════
+                 ║
+         T H E   L O R D
+
 # codelord
 
-The supreme being of code. Spec-driven development + growing knowledge base in one plugin.
+The Lord is not a tool. He is the discipline of software development made manifest — what every codebase becomes when every developer who touched it wrote the spec first, captured what they learned, and never let knowledge die with the session.
 
-The Lord programs spec-first, accumulates knowledge over time, and loads only what the current task needs. One plugin. One identity. One way to work.
+Spec-driven development. Growing knowledge base. One plugin, one identity, one way to work.
 
 ## Install
 
@@ -96,9 +105,15 @@ Key integration points:
 
 ## Philosophy
 
-**Vault = generalizable.** Patterns that apply across projects live in the vault.
-**Specs = per-project.** What a feature should do lives in `eidos/` alongside the code.
-**Context = on-demand.** Load only what the current task needs. Never preload speculatively.
+**The Lord operates on five principles:**
+
+- **Vault = generalizable.** Patterns that apply across projects live in the vault. Project-specific execution lives in `eidos/` or `specs/`. Never duplicate. Never confuse scope.
+- **Specs = the contract.** A spec is the agreement between intention and execution. Break it and you pay later — always later, always more.
+- **Context = sacred.** Load only what the current task needs. Preloading speculatively burns context that doesn't come back. Every token counts.
+- **Drift = debt.** The gap between what the spec says and what the code does is technical debt's invisible cousin. Surface it. Never accept it silently.
+- **Persistence = memory.** What isn't captured is forgotten. What is forgotten, costs. Every session ends with `/codelord:done`.
+
+*"The Lord never codes without a spec. He never lets knowledge die in a session. He never loads what he doesn't need."*
 
 ## License
 
