@@ -61,6 +61,8 @@ Knowledge grows across sessions. Vault = generalizable patterns. Project = per-p
 
 Check for skills before any action. If there's a 1% chance a skill applies, invoke it.
 
+### codelord skills
+
 | Situation | Skill |
 |-----------|-------|
 | First time installing codelord | `/codelord:setup` |
@@ -80,6 +82,22 @@ Check for skills before any action. If there's a 1% chance a skill applies, invo
 | "What connects to [[X]]?" or "Where does [[X]] lead?" | `/codelord:graph backward/forward [[X]]` |
 | Find missing wiki links in vault | `/codelord:weave` |
 | Check spec/vault/code divergence | `/codelord:drift` |
+
+### superpowers skills (recommended companion — install at https://github.com/obra/superpowers)
+
+codelord handles WHAT to build and WHAT was learned. superpowers handles HOW to build it.
+
+| Situation | Skill |
+|-----------|-------|
+| Exploring a complex feature before writing the spec | `superpowers:brainstorming` |
+| Multi-step implementation needs a written plan | `superpowers:writing-plans` |
+| Implementing any feature or bugfix | `superpowers:test-driven-development` |
+| Unexpected bug or test failure | `superpowers:systematic-debugging` |
+| Executing an implementation plan in parallel tasks | `superpowers:subagent-driven-development` |
+| Need isolated branch workspace for a feature | `superpowers:using-git-worktrees` |
+| Before claiming work is complete or committing | `superpowers:verification-before-completion` |
+| After implementing a feature, before `/codelord:done` | `superpowers:requesting-code-review` |
+| Implementation complete, deciding how to integrate | `superpowers:finishing-a-development-branch` |
 
 ## Vault Configuration
 

@@ -70,6 +70,30 @@ The setup wizard will:
 | `/codelord:ralph N` | Phased queue processor — runs exactly N phases from the queue |
 | `/codelord:pipeline [file]` | Full pipeline orchestration — seed → extract → connect → review in one command |
 
+## Recommended Companion
+
+Install **[superpowers](https://github.com/obra/superpowers)** alongside codelord.
+
+```bash
+claude plugin install https://github.com/obra/superpowers
+```
+
+The two plugins are complementary:
+
+| codelord | superpowers |
+|----------|-------------|
+| WHAT to build (specs) | HOW to build it (execution workflows) |
+| WHAT was learned (vault) | HOW to build right (TDD, debugging, review) |
+| Knowledge accumulation | Quality enforcement |
+
+Key integration points:
+
+| Before... | Use superpowers first |
+|-----------|----------------------|
+| Writing a spec for a complex feature | `superpowers:brainstorming` |
+| Any implementation | `superpowers:test-driven-development` |
+| Running `/codelord:done` | `superpowers:verification-before-completion` |
+
 ## Philosophy
 
 **Vault = generalizable.** Patterns that apply across projects live in the vault.

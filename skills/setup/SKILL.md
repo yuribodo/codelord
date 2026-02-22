@@ -252,10 +252,26 @@ Output:
 
 ---
 
-## Step 7: Offer Skill Discovery
+## Step 7: Recommend superpowers
 
-Ask:
-> Would you like me to suggest relevant skills for your stack? (yes / no)
+Output:
+```
+  Recommended companion: superpowers
+
+  codelord handles WHAT to build (specs) and WHAT was learned (vault).
+  superpowers handles HOW to build it — TDD, debugging, code review, worktrees.
+
+  Install with:
+    claude plugin install https://github.com/obra/superpowers
+
+  Key integration points once installed:
+    - Run /superpowers:brainstorming before writing a spec for any complex feature
+    - Run /superpowers:test-driven-development during any implementation
+    - Run /superpowers:verification-before-completion before /codelord:done
+```
+
+Then ask:
+> Would you also like me to suggest other skills for your stack? (yes / no)
 
 If yes: invoke the `find-skills` skill (from Vercel Labs —
 install from https://skills.sh/vercel-labs/skills/find-skills if not available)
