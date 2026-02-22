@@ -81,6 +81,8 @@ Check for skills before any action. If there's a 1% chance a skill applies, invo
 | Before any implementation work | `/codelord:spec` |
 | Discovered a generalizable pattern | `/codelord:remember` |
 | End of productive session | `/codelord:done` |
+| Vault health, orphans, synthesis gaps | `/codelord:graph` |
+| "What connects to [[X]]?" or "Where does [[X]] lead?" | `/codelord:graph backward/forward [[X]]` |
 
 ## Vault Configuration
 
