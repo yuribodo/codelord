@@ -62,7 +62,7 @@ Every feature starts with a spec.
 - If the spec is wrong, update the spec before updating the code, not after
 - Mapping sections in specs track which files implement which behaviours
 
-**Spec format:** `tldr` frontmatter, then Target, Behaviour, Verification, Interactions, Mapping sections. See `decrees/` for examples.
+**Spec format:** `description`, `created`, `status` frontmatter, then Purpose, Behaviour, Mapping sections. See `decrees/` for examples.
 
 ## Knowledge Accumulation
 
@@ -78,7 +78,7 @@ Knowledge grows across sessions. Vault = generalizable patterns. Project = per-p
 - Title works as prose: "Since [[title]], we can safely..."
 - Required YAML: `description` (one sentence adding info beyond title, no period)
 - Every note links to at least one existing note or knowledge map
-- Never duplicate Eidos content — vault = generalizable, Eidos = per-project execution
+- Never duplicate content already in decrees/ — vault = generalizable, decrees/ = per-project execution
 
 ## Skill Routing
 
@@ -91,6 +91,7 @@ Check for skills before any action. If there's a 1% chance a skill applies, invo
 | First time installing codelord | `/codelord:setup` |
 | Starting work in an unfamiliar codebase | `/codelord:scan` |
 | Session start in a known project | `/codelord:vault` |
+| User describes a task, problem, or technical question | `/codelord:search [description]` |
 | Before any implementation work | `/codelord:spec` |
 | Read an article, doc, or post worth capturing | `/codelord:document` |
 | Queue a source for full pipeline processing | `/codelord:seed` |
@@ -101,9 +102,8 @@ Check for skills before any action. If there's a 1% chance a skill applies, invo
 | Backward pass — update old notes to reference new one | `/codelord:update [note]` |
 | Quality audit on a note | `/codelord:review [note]` |
 | End of productive session | `/codelord:done` |
-| Vault health, orphans, synthesis gaps | `/codelord:graph` |
+| Vault health — orphans, links, drift, synthesis gaps | `/codelord:health` |
 | "What connects to [[X]]?" or "Where does [[X]] lead?" | `/codelord:graph backward/forward [[X]]` |
-| Find missing wiki links in vault | `/codelord:weave` |
 | Check spec/vault/code divergence | `/codelord:drift` |
 
 ### superpowers skills (recommended companion — install at https://github.com/obra/superpowers)
