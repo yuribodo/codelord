@@ -26,6 +26,7 @@ Parse arguments:
 - `--type [phase]` — process only tasks at a specific phase (create, connect, update, review, extract, enrich)
 - `--dry-run` — show what would run without executing
 - `--handoff` — output CODELORD HANDOFF block at end
+- `--all` — process ALL pending tasks in queue (overrides N)
 
 **START NOW.**
 
@@ -70,6 +71,20 @@ If queue does not exist or is empty:
   Queue is empty. Use /codelord:seed [file] to add sources.
 ```
 Stop.
+
+---
+
+## Step 1b: Show Queue State
+
+Always display current queue state before processing:
+
+```
+Queue: X total (Y pending, Z done)
+Phase distribution: extract: N | create: N | connect: N | update: N | review: N
+```
+
+If `--all` flag is set: set N = count of all pending tasks and proceed.
+If N was provided without `--all`: use as-is.
 
 ---
 

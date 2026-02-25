@@ -98,7 +98,6 @@ session_id: TIMESTAMP
 timestamp: ISO_TS
 branch: BRANCH
 project: REPO_NAME
-mined: false
 type: session
 ---
 
@@ -151,18 +150,51 @@ Use targeted edits — do not rewrite the entire file.
 
 ---
 
-## Step 6: Offer Pattern Promotion
+## Step 6: Promote Patterns (Inline)
 
-If patterns were discovered in Step 3, offer:
+If patterns were discovered in Step 3, present each one for quick inline capture.
+
+For each pattern, present:
 
 ```
-  Patterns discovered this session:
-    1. "<pattern>"
-    2. "<pattern>"
-
-  Promote to vault? Run /codelord:remember for each one,
-  or /codelord:remember to review them now.
+  Pattern found: "<pattern claim>"
+  Category: <inferred category: pattern | decision | learning | reference>
+  Promote to vault? (yes / no / modify)
 ```
+
+For each confirmed pattern, create the atomic note directly using the Write tool:
+
+- Filename: `$VAULT_PATH/notes/<kebab-case-title>.md`
+- Template:
+
+```markdown
+---
+description: <one sentence adding info beyond the title, no period>
+type: <pattern|decision|learning|reference>
+technology: [<tech if applicable, else omit>]
+topics: [<topic keywords>]
+created: TODAY
+---
+
+# <title as prose claim>
+
+<2-3 sentences expanding on the claim with concrete context>
+```
+
+Report: `  ✓ Captured: vault/notes/<filename>.md`
+
+Do NOT run duplicate checks inline — if the note conflicts with an existing one, it can be resolved later with `/codelord:review`.
+
+For "modify": ask what to change, then re-present.
+For "no": skip that pattern silently.
+
+After all patterns processed:
+
+```
+  Patterns promoted: N/M
+```
+
+If no patterns were found in Step 3, skip this step entirely.
 
 ---
 
@@ -176,7 +208,7 @@ If patterns were discovered in Step 3, offer:
     - <item 1>
     - <item 2>
   [Project map updated: vault/projects/REPO_NAME.md]
-  [Patterns to promote: N — run /codelord:remember]
+  [Patterns promoted: N/M inline]
 
   Next session: /codelord:vault to reload context.
 ```
