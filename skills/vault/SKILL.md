@@ -61,18 +61,16 @@ Check for project map at `$VAULT_PATH/projects/$PROJECT.md`.
 - Note current branch context from `## Active Branch Context`
 
 **If project map does NOT exist:**
+
+Output:
 ```
 --=={ codelord:vault }==--
 
   Project: PROJECT
-  No project map found at vault/projects/PROJECT.md
-
-  Would you like me to create one? (yes / no)
-  It will take the template from generators/project-template.md.
+  No project map found — run /codelord:scan to create one.
 ```
 
-If user says yes: create the project map from the template, then continue.
-If user says no: report that no context was loaded and stop.
+Then continue with Step 5 (check for existing specs). Do not stop or ask a question.
 
 ---
 

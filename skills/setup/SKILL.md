@@ -106,9 +106,8 @@ Run these commands:
 
 ```bash
 mkdir -p "$VAULT_PATH"
-cd "$VAULT_PATH"
-git init
-mkdir -p notes projects self ops/sessions
+git init "$VAULT_PATH"
+mkdir -p "$VAULT_PATH/notes" "$VAULT_PATH/projects" "$VAULT_PATH/self" "$VAULT_PATH/ops/sessions"
 
 # Create inbox and queue infrastructure
 mkdir -p "$VAULT_PATH/inbox/archive"
@@ -132,7 +131,43 @@ Create `projects/_template.md` by reading the template from the plugin:
 # Read generators/project-template.md from the plugin directory
 cat "${CLAUDE_PLUGIN_ROOT}/generators/project-template.md"
 ```
-Write that content to `$VAULT_PATH/projects/_template.md`.
+If the file exists: write that content to `$VAULT_PATH/projects/_template.md`.
+
+If the file does NOT exist: use the Write tool to create `$VAULT_PATH/projects/_template.md` with this minimal template:
+```markdown
+---
+description: Project map for PROJECT
+type: project-map
+created: YYYY-MM-DD
+---
+
+# PROJECT
+
+## Overview
+
+(Brief description of what this project does and why it exists)
+
+## Tech Stack
+
+(Languages, frameworks, key libraries)
+
+## Vault Knowledge Applied Here
+
+(Links to vault notes relevant to this project — added as you work)
+
+## Active Branch Context
+
+**Branch:** main
+
+## Session History
+
+(One-line summaries added by /codelord:done)
+
+## Open Items
+
+- [ ] (Tasks, questions, decisions pending)
+```
+Replace `PROJECT` with the actual project name and `YYYY-MM-DD` with today's date.
 
 Create `self/identity.md` with the user's profile from Step 2:
 ```markdown
@@ -206,9 +241,8 @@ codelord:
 
 Initial git commit:
 ```bash
-cd "$VAULT_PATH"
-git add .
-git commit -m "init: codelord vault"
+git -C "$VAULT_PATH" add .
+git -C "$VAULT_PATH" commit -m "init: codelord vault"
 ```
 
 ---
@@ -230,33 +264,31 @@ The line `vault_path=VAULT_PATH` stores the path for all future sessions.
 
 Output:
 ```
---=={ codelord:setup — complete }==--
+--=={ codelord:setup — vault ready }==--
 
   Your vault is ready at: VAULT_PATH
 
   Three habits that make this system work:
 
-  1. START  →  /codelord:vault
+  1. START  ->  /codelord:vault
      Loads your project's knowledge map and relevant notes.
      Takes 10 seconds. Sets up your context for the session.
 
-  2. CODE   →  /codelord:spec
+  2. CODE   ->  /codelord:spec
      Creates or reads a spec before you write a single line of code.
      Specs describe behaviour, not implementation.
 
-  3. END    →  /codelord:done
+  3. END    ->  /codelord:done
      Writes a session log and updates your vault.
      Your future self will thank you.
 
   Optional:  /codelord:remember
-     When you find a pattern that applies beyond this project,
-     promote it to your vault as an atomic note.
+     For patterns discovered mid-session, outside of a /codelord:done run.
+     (done promotes patterns automatically at session end.)
 
   Pipeline:  /codelord:pipeline [file]
-     When you read something worth capturing � drop it in vault/inbox/,
-     then run /codelord:pipeline to extract and connect all insights automatically.
-
-  You're ready. Start your next session with /codelord:vault.
+     For articles, docs, or posts worth capturing: drop in vault/inbox/,
+     then run /codelord:pipeline to extract and connect all insights.
 ```
 
 ---
@@ -286,3 +318,35 @@ If yes: invoke the `find-skills` skill (from Vercel Labs —
 install from https://skills.sh/vercel-labs/skills/find-skills if not available)
 with their stack as context.
 If no: end the setup.
+
+---
+
+## Step 8: Scan Current Project
+
+After vault is configured, offer to map the current project immediately:
+
+```
+Would you like me to scan this project now?
+This creates a project map in your vault so /codelord:vault has context to load next session.
+
+(yes / no / later)
+```
+
+If yes: invoke `/codelord:scan` immediately.
+If no or later: skip and report.
+If later: inform user to run `/codelord:scan` at the start of their next session.
+
+Output:
+
+```
+--=={ codelord:setup — complete }==--
+
+  Vault configured: VAULT_PATH
+  [Project scanned: vault/projects/PROJECT.md created]
+  [Project scan: skipped — run /codelord:scan when ready]
+
+  Three daily habits:
+    1. /codelord:vault  — load context at session start
+    2. /codelord:spec   — spec before implementation
+    3. /codelord:done   — persist at session end
+```
