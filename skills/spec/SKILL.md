@@ -27,9 +27,9 @@ if [ -d "decrees" ]; then
 elif [ -d "specs" ]; then
   SPEC_DIR="specs"
 else
-  SPEC_DIR="specs"
-  mkdir -p specs
-  echo "Created specs/ directory"
+  SPEC_DIR="decrees"
+  mkdir -p decrees
+  echo "Created decrees/ directory"
 fi
 echo "SPEC_DIR=$SPEC_DIR"
 ls "$SPEC_DIR"/*.md 2>/dev/null || echo "No specs yet"
@@ -39,17 +39,52 @@ ls "$SPEC_DIR"/*.md 2>/dev/null || echo "No specs yet"
 
 ## Step 2: Determine Mode
 
-Ask the user (or infer from context):
+Check `$ARGUMENTS` first:
 
-> What are you working on?
-
-Based on the answer, determine mode:
+- **If $ARGUMENTS is non-empty** → **Quick mode** — go to Step 2b
+- **If $ARGUMENTS is empty** → ask "What are you working on?" and use routing table below
 
 | Situation | Mode |
 |-----------|------|
 | Feature or task with no existing spec | **Create** — write a new spec |
 | Feature with an existing spec | **Review** — read and surface any drift |
 | Spec exists but implementation may have drifted | **Drift check** — compare spec claims to code |
+
+---
+
+## Step 2b: Quick Mode — Infer Spec from Description
+
+When user provides description inline: `/codelord:spec add user authentication with JWT`
+
+Infer from the description:
+- **Feature name**: extract the noun phrase (e.g., "user-authentication-jwt")
+- **Problem**: what gap this fills (infer from description)
+- **Behaviours**: generate 3-5 concrete behaviour claims from the description
+- **Mapping**: leave empty
+
+Present for confirmation in ONE message:
+
+```
+--=={ codelord:spec — quick }==--
+
+  Feature: user-authentication-jwt
+
+  Inferred spec:
+
+  Purpose: Enable users to authenticate via JWT tokens.
+
+  Behaviour:
+  - The system issues a signed JWT on successful login
+  - The system validates JWT on every protected route
+  - The system rejects expired or tampered tokens with 401
+  - The system stores no session state server-side
+
+  Write this spec? (yes / edit / no)
+```
+
+If yes: write spec file and proceed.
+If edit: ask what to change, then re-present.
+If no: stop.
 
 ---
 
@@ -153,6 +188,34 @@ Output:
 If no drift:
 ```
   No drift detected. Spec and implementation are aligned.
+```
+
+### Auto-Inference (when Mapping is empty or incomplete)
+
+For each claim with no mapping entry, search the codebase for likely implementations:
+
+1. Extract 2-3 key terms from the claim text
+2. Detect repo root: `REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)`
+   Then run: `grep -r "KEYWORD" "$REPO_ROOT" --include="*.ts" --include="*.js" --include="*.py" --exclude-dir=node_modules --exclude-dir=dist -l 2>/dev/null | head -5`
+3. If matches found, present candidates:
+
+```
+  Claim: "the system issues a JWT on login"
+  → Possible implementation found:
+    - src/auth/jwt.service.ts (matched: jwt, token)
+    - src/routes/login.ts (matched: login)
+
+  Add to Mapping? (yes / no / choose)
+```
+
+4. If user confirms: write the mapping entry to the spec file using Edit
+5. If no match found: flag as "unimplemented or not searchable"
+
+After auto-inference pass, re-output the drift summary with inferred mappings included:
+
+```
+  Auto-inferred mappings: N candidates found
+  Confirmed by user: M — written to Mapping section
 ```
 
 ---
