@@ -48,30 +48,47 @@ Output exactly:
 
 ## Step 2: Discover Stack
 
-Ask these questions conversationally (not as a form). Wait for responses before continuing.
+Ask five questions. One at a time — wait for the answer before asking the next.
+Every question offers options. If they pick "Other", ask them to describe — use their words verbatim.
 
-**Question 1:** What kind of developer are you?
+**Question 1:** "What kind of developer?"
 - Frontend
 - Backend
 - Fullstack
 - Mobile
-- Other (ask them to describe)
+- Other — ask them to describe
 
-**Question 2:** What are your primary languages?
-(Examples: TypeScript, Python, Go, Rust, Swift — let them answer freely)
+**Question 2:** "What are you building right now?"
+- Web app
+- API / backend service
+- CLI tool
+- Mobile app
+- Library / package
+- Other — ask them to describe
 
-**Question 3:** What frameworks or platforms do you use most?
-(Examples: React, Next.js, FastAPI, Rails, Flutter — let them answer freely)
+Follow up: "What's it called?" (short text — just the project name)
 
-**Question 4:** How do you prefer to work?
-- Methodical (spec first, always plan before coding)
-- Pragmatic (spec when the feature is complex, move fast otherwise)
-- Exploratory (code first, document what worked)
+**Question 3:** "Primary stack?"
+- TypeScript + React / Next.js
+- TypeScript + Node.js / Express
+- Python + FastAPI / Django
+- Go
+- Java / Kotlin
+- Ruby on Rails
+- Other — ask them to describe
+
+**Question 4:** "How do you work?"
+- Spec first — always plan before coding
+- Pragmatic — spec when it's complex, move fast otherwise
+- Exploratory — code first, document what worked
+- Other — ask them to describe
 
 Store these answers as variables for use in later steps:
 - STACK_TYPE (frontend/backend/fullstack/mobile/other)
-- LANGUAGES (comma-separated list)
-- FRAMEWORKS (comma-separated list)
+- CURRENT_FOCUS (what they're building — their words or the option they picked)
+- CURRENT_PROJECT (name from the follow-up to Q2)
+- LANGUAGES (comma-separated list, extracted from Q3)
+- FRAMEWORKS (comma-separated list, extracted from Q3)
 - WORKING_STYLE (methodical/pragmatic/exploratory)
 
 ---
@@ -179,20 +196,18 @@ created: YYYY-MM-DD
 
 # identity
 
-**Stack:** STACK_TYPE
-**Languages:** LANGUAGES
-**Frameworks:** FRAMEWORKS
+**Stack:** [how the user described their stack in Q2, verbatim or lightly normalized]
 **Working style:** WORKING_STYLE
+
+## Currently building
+
+CURRENT_FOCUS
 
 ## Preferences
 
-(Add preferences as you discover them)
-
-## Notes
-
-(Anything else worth remembering about how you work)
+(Populated as sessions accumulate)
 ```
-Replace placeholders with actual values from Step 2.
+Replace placeholders with actual values from Step 2. Use the user's own words for the stack description — do not normalize to a generic label.
 
 Create `self/goals.md`:
 ```markdown
@@ -206,15 +221,15 @@ created: YYYY-MM-DD
 
 ## Current Focus
 
-(What are you building right now?)
+CURRENT_FOCUS
 
 ## Active Projects
 
-(List your active projects)
+- [[CURRENT_PROJECT]] — in progress
 
 ## Skills to Develop
 
-(What do you want to get better at?)
+(Captured via /codelord:remember as sessions accumulate)
 
 ## Habits to Build
 
@@ -222,6 +237,7 @@ created: YYYY-MM-DD
 - Write a spec before implementing any feature
 - Run /codelord:done at the end of every session
 ```
+Replace CURRENT_FOCUS and CURRENT_PROJECT with actual values from Step 2.
 
 Create `ops/config.yaml`:
 ```yaml
@@ -233,11 +249,14 @@ stack:
   type: STACK_TYPE
   languages: [LANGUAGES_LIST]
   frameworks: [FRAMEWORKS_LIST]
+  working_style: WORKING_STYLE
 
 codelord:
-  spec_dir: specs
+  spec_dir: decrees
   vault_path: VAULT_PATH
+  current_project: CURRENT_PROJECT
 ```
+Replace all placeholders with actual values from Step 2.
 
 Initial git commit:
 ```bash
