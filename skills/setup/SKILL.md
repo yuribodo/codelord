@@ -93,6 +93,59 @@ Store these answers as variables for use in later steps:
 
 ---
 
+## Step 2.5: Suggest Companion Skills
+
+Immediately after Step 2 — before vault setup. Do not ask. Build the list from STACK_TYPE and FRAMEWORKS, then output it.
+
+**Build recommendation list:**
+
+Always include:
+- **superpowers** — TDD, systematic debugging, code review, git worktrees. The HOW to codelord's WHAT.
+  `claude plugin install https://github.com/obra/superpowers`
+
+Include if STACK_TYPE is frontend or fullstack, OR FRAMEWORKS contains React / Next.js / Vue / Svelte:
+- **frontend-design** — production-grade UI components, premium design patterns.
+  (discoverable via find-skills)
+
+Include if FRAMEWORKS contains React or Next.js:
+- **vercel-react-best-practices** — React/Next.js performance patterns from Vercel Engineering.
+  (discoverable via find-skills)
+
+Always include as last item:
+- **find-skills** — discover skills for any tool or workflow in your stack.
+  (discoverable via find-skills)
+
+**Output format** (adapt list to what applies):
+
+```
+--=={ codelord:setup — companion skills }==--
+
+  Based on your stack:
+
+  [1] superpowers
+      codelord handles WHAT to build. superpowers handles HOW.
+      TDD, debugging, code review, worktrees.
+      → claude plugin install https://github.com/obra/superpowers
+
+  [2] frontend-design                        (if applicable)
+      Production-grade UI components and design patterns.
+
+  [3] vercel-react-best-practices            (if applicable)
+      React/Next.js performance patterns from Vercel Engineering.
+
+  [2/3/4] find-skills
+      Discover skills for any tool in your stack.
+
+  For skills without an install URL above, run /find-skills after setup.
+
+  Install superpowers now? (yes / skip)
+```
+
+If yes: run `claude plugin install https://github.com/obra/superpowers`
+After install or skip: continue to Step 3.
+
+---
+
 ## Step 3: Configure Vault Location
 
 Ask:
@@ -312,31 +365,11 @@ Output:
 
 ---
 
-## Step 7: Recommend superpowers
+## Step 7: Discover More Skills
 
-Output:
-```
-  Recommended companion: superpowers
+If the user wants to explore beyond the suggestions from Step 2.5, invoke the `find-skills` skill with their stack as context (install from https://skills.sh/vercel-labs/skills/find-skills if not available).
 
-  codelord handles WHAT to build (specs) and WHAT was learned (vault).
-  superpowers handles HOW to build it — TDD, debugging, code review, worktrees.
-
-  Install with:
-    claude plugin install https://github.com/obra/superpowers
-
-  Key integration points once installed:
-    - Run /superpowers:brainstorming before writing a spec for any complex feature
-    - Run /superpowers:test-driven-development during any implementation
-    - Run /superpowers:verification-before-completion before /codelord:done
-```
-
-Then ask:
-> Would you also like me to suggest other skills for your stack? (yes / no)
-
-If yes: invoke the `find-skills` skill (from Vercel Labs —
-install from https://skills.sh/vercel-labs/skills/find-skills if not available)
-with their stack as context.
-If no: end the setup.
+Skip this step if the user didn't ask for more suggestions — Step 2.5 already covered the essentials.
 
 ---
 
