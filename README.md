@@ -81,8 +81,10 @@ The setup wizard will:
 | Skill | Description |
 |-------|-------------|
 | `/codelord:scan` | Codebase explorer — maps structure, stack, and conventions into your vault |
+| `/codelord:search [query]` | Vault search — intent classification + grep + LLM reranking |
 | `/codelord:drift` | Divergence detector — checks specs vs vault patterns vs actual code |
 | `/codelord:graph [op]` | Knowledge graph analysis — health, orphans, clusters, hubs, synthesis opportunities |
+| `/codelord:health` | Combined health report — graph + drift + link integrity |
 
 ### Knowledge Graph Maintenance
 

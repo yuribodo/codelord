@@ -1,0 +1,12 @@
+{
+  "name": "codelord-dev",
+  "description": "Development marketplace for codelord",
+  "owner": { "name": "Mario" },
+  "plugins": [{
+    "name": "codelord",
+    "description": "Spec-driven development + growing knowledge base",
+    "version": "1.0.0",
+    "source": "./",
+    "author": { "name": "Mario" }
+  }]
+}
