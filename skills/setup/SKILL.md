@@ -292,6 +292,52 @@ CURRENT_FOCUS
 ```
 Replace CURRENT_FOCUS and CURRENT_PROJECT with actual values from Step 2.
 
+Create `self/methodology.md`:
+```markdown
+---
+description: How codelord processes, connects, and maintains development knowledge
+type: methodology
+created: YYYY-MM-DD
+---
+
+# methodology
+
+## Principles
+
+- Prose-as-title: every note is a statement about how something works — a claim, not a label
+- Wiki links: connections between notes form a navigable knowledge graph
+- Vault = generalizable. Project = specific. Never duplicate across the boundary.
+- Capture fast, process slow — inbox is for speed, notes/ is for quality
+- Context is finite. Load only what the current task needs.
+
+## Process
+
+### Document
+When encountering a pattern, reference, or technique, extract the core knowledge and create a structured note. Each note gets a prose title that works as a standalone statement: "useCallback prevents unnecessary re-renders in list components" — not "useCallback notes."
+
+### Connect
+After documenting, look for connections to existing knowledge. Does this React pattern relate to a performance decision on another project? Does this technique link to an existing note? Cross-project connections are the highest-value links. Run `/codelord:connect` after creating any note.
+
+### Update
+When new information changes or extends existing notes, revisit and update them. Tech moves fast — a note about a deprecated API should get flagged and updated, not left to mislead. Run `/codelord:update` to do the backward pass.
+
+### Review
+Quality check: does the note have a good description? Does the title work as a prose sentence? Are the connections meaningful? Is the schema complete? Run `/codelord:review` to audit.
+
+## Session Rhythm
+
+1. **Start** → `/codelord:vault` — load project map and relevant notes
+2. **Before coding** → `/codelord:spec` — spec describes behaviour, not implementation
+3. **Mid-session discovery** → `/codelord:remember` — promote generalizable patterns now
+4. **End** → `/codelord:done` — write session log, update project map, persist patterns
+
+## Related
+
+- [[identity]]
+- [[goals]]
+```
+Replace `YYYY-MM-DD` with today's date.
+
 Create `ops/config.yaml`:
 ```yaml
 vault:
@@ -310,6 +356,91 @@ codelord:
   current_project: CURRENT_PROJECT
 ```
 Replace all placeholders with actual values from Step 2.
+
+Create `vault/README.md` with today's date substituted for `YYYY-MM-DD`:
+```markdown
+---
+description: Vault structure, growth mechanics, and daily use reference
+type: orientation
+created: YYYY-MM-DD
+---
+
+# vault
+
+A dev knowledge graph. One claim per file. Every link is a discovered relationship.
+
+## Directories
+
+| Directory | What goes here |
+|-----------|----------------|
+| `notes/` | Atomic vault notes — generalizable patterns, one claim per file |
+| `projects/` | Per-project maps — decisions, session history, active context |
+| `self/` | Developer identity, goals, current focus |
+| `ops/` | Sessions, queue, config — operational infrastructure |
+| `inbox/` | Sources waiting to be processed into notes |
+
+## Vault vs. Project
+
+**Vault = generalizable.** A pattern that applies to more than one project belongs in `notes/`.
+**Project = specific.** Specs, decisions, and session history belong in `projects/` and `decrees/`.
+
+Never duplicate: if something lives in vault, don't repeat it in the project.
+
+## How it grows
+
+1. `/codelord:vault` — loads project map + relevant notes at session start
+2. Work. When you discover something generalizable: `/codelord:remember` → promotes to `notes/`
+3. `/codelord:done` — writes session log, updates project map, promotes patterns
+
+Notes accumulate in `notes/`. Projects accumulate in `projects/`. Graph grows denser over time.
+
+## The atomic note model
+
+One file = one claim. Title works as a prose sentence:
+
+- "Optimistic UI updates require server reconciliation on failure"
+- "TypeScript discriminated unions eliminate impossible states at the type level"
+
+Required YAML: `description` (one sentence adding info beyond the title), `type: note`, `created: YYYY-MM-DD`.
+Every note links to at least one other note or knowledge map.
+
+## Three daily habits
+
+1. `/codelord:vault` — load context
+2. `/codelord:spec` — spec before code
+3. `/codelord:done` — persist what was learned
+```
+
+Create a seed note in `vault/notes/` — one atomic note generated from the user's stack:
+
+**LLM instruction:** Generate ONE real, specific technical insight based on LANGUAGES, FRAMEWORKS, and CURRENT_FOCUS. The insight must be a true, non-obvious claim applicable to this stack — not a placeholder. Title is a prose sentence stating the claim.
+
+Examples by stack (adapt to actual values):
+- TypeScript + React/Next.js → `TypeScript discriminated unions eliminate impossible states in React component props.md`
+- Python + FastAPI → `FastAPI dependency injection separates validation logic from route handlers.md`
+- Go → `Go's explicit error return forces failure paths to be first-class code.md`
+- Node.js → `Event loop blocking in Node.js degrades all concurrent requests equally.md`
+
+Write the note to `$VAULT_PATH/notes/<generated-title>.md` using this format:
+
+```markdown
+---
+description: [one sentence adding context beyond the title — no period at end]
+type: note
+created: YYYY-MM-DD
+tags: [LANGUAGES, FRAMEWORKS]
+---
+
+# [title as prose assertion]
+
+[2-3 paragraphs explaining the claim with practical examples from the user's stack]
+
+## Related
+
+(Links to other notes added via /codelord:connect)
+```
+
+Replace `YYYY-MM-DD` with today's date. Make the content specific — this note demonstrates the atomic model with real knowledge, not a template.
 
 Initial git commit:
 ```bash
