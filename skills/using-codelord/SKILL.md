@@ -46,6 +46,7 @@ Check before every response. If there is even a 1% chance a skill applies, invok
 | End of productive session | `/codelord:done` |
 | Vault health — orphans, links, drift, synthesis gaps | `/codelord:health` |
 | Check spec/vault/code divergence | `/codelord:drift` |
+| Sync docs/specs after code changes | `/codelord:sync` |
 
 ## Red flags
 
@@ -56,6 +57,34 @@ Check before every response. If there is even a 1% chance a skill applies, invok
 | "The spec and code diverged a little, it's fine" | Drift is debt. Surface it. Never accept it silently. |
 | "I'll capture that pattern next session" | What isn't written is forgotten. Use `/codelord:remember` now. |
 | "This task is too small for a spec" | Specs describe behaviour, not scope. Small tasks have specs too. |
+
+## Auto-capture (proactive)
+
+Codelord does not wait for explicit skill invocation to capture knowledge. When the following signals appear in user prompts, act on them.
+
+### Study requests
+
+**Signals:** "let's study", "learn about", "explain how X works", "teach me", "I want to understand", "how does X work internally"
+
+**Action:** Research the topic thoroughly, then present key findings and ask: `Captured N insights about [topic]. Save to vault? (yes / no / choose)`. If yes: write atomic notes via same process as `/codelord:remember`.
+
+### Pasted documentation
+
+**Signals:** User pastes a URL, a long text block (>500 chars) that reads like documentation, a code block with attribution, or an article excerpt.
+
+**Action:** Extract key insights silently, then present them numbered and ask to save. This is `/codelord:document` without the user needing to know about it.
+
+### Corrections and teachings
+
+**Signals:** "actually", "no, you should", "that's wrong", "the correct way", "on [platform] you need to", or follows a codelord mistake.
+
+**Action:** Capture immediately with one-line confirmation. If the correction contradicts an existing vault note, flag it and offer to update the existing note.
+
+### Preferences and rules
+
+**Signals:** "always", "never", "I prefer", "from now on", "use X instead of Y", "don't ever", "in this project we"
+
+**Action:** Determine scope (project-specific → project map conventions, general → `vault/self/preferences.md`). Confirm with one line showing the rule and scope.
 
 ## Three daily habits
 

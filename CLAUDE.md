@@ -105,6 +105,7 @@ Check for skills before any action. If there's a 1% chance a skill applies, invo
 | Vault health — orphans, links, drift, synthesis gaps | `/codelord:health` |
 | "What connects to [[X]]?" or "Where does [[X]] lead?" | `/codelord:graph backward/forward [[X]]` |
 | Check spec/vault/code divergence | `/codelord:drift` |
+| Sync docs/specs after code changes | `/codelord:sync` |
 
 ### superpowers skills (recommended companion — install at https://github.com/obra/superpowers)
 

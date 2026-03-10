@@ -198,6 +198,66 @@ If no patterns were found in Step 3, skip this step entirely.
 
 ---
 
+## Step 6.5: Sync Check
+
+Before closing the session, check for stale docs, summarize auto-captures, and surface uncaptured teachings.
+
+### 6.5a: Check DOCS.md Staleness
+
+```bash
+# Find all DOCS.md files in the project (exclude venv/node_modules)
+find . -name "DOCS.md" -not -path "*/venv/*" -not -path "*/node_modules/*" -not -path "*/.git/*" 2>/dev/null
+
+# Get files changed this session (staged + unstaged)
+git diff --name-only HEAD 2>/dev/null
+git diff --name-only --cached 2>/dev/null
+```
+
+If DOCS.md files exist AND any changed files overlap with modules documented in those DOCS.md files, present:
+
+```
+  Docs may be stale:
+    - DOCS.md section for <module> — file was modified this session
+  Run /codelord:sync to update? (yes / skip)
+```
+
+- If **yes**: invoke `/codelord:sync`.
+- If **skip**: add to Follow-Up Tasks in the session log (e.g., `- [ ] Run /codelord:sync — DOCS.md may be stale for <module>`).
+
+If no DOCS.md files exist, or no overlap is detected, skip silently.
+
+### 6.5b: Summarize Auto-Captured Notes
+
+If any auto-capture events happened during this session (study, corrections, preferences), list them:
+
+```
+  Auto-captured this session:
+    - <note title> (source: <study|correction|preference>)
+```
+
+If no auto-captures occurred, skip silently.
+
+### 6.5c: Check for Uncaptured Teachings
+
+Review the conversation for corrections or teachings from the user that were NOT already captured as notes. Look for:
+- Direct corrections ("no, it should be...", "that's wrong because...")
+- Explicit teachings ("the way this works is...", "always do X because...")
+- Stated preferences ("I prefer...", "never use...", "always...")
+
+For each uncaptured teaching found, present:
+
+```
+  Uncaptured teaching: "<one-line summary>"
+  Save to vault? (yes / no)
+```
+
+- If **yes**: process using the same atomic note flow as `/codelord:remember` — create the note at `$VAULT_PATH/notes/<kebab-case-title>.md` with appropriate frontmatter.
+- If **no**: skip silently.
+
+If no uncaptured teachings are found, skip silently.
+
+---
+
 ## Step 7: Output
 
 ```
@@ -209,6 +269,9 @@ If no patterns were found in Step 3, skip this step entirely.
     - <item 2>
   [Project map updated: vault/projects/REPO_NAME.md]
   [Patterns promoted: N/M inline]
+  [Auto-captured: N notes this session]
+  [Docs synced: M sections updated / Docs stale: M sections — run /codelord:sync]
 
   Next session: /codelord:vault to reload context.
+  [Vault changed. Run /codelord:index to update the search index.]
 ```
