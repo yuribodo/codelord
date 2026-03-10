@@ -1,0 +1,7 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+markers = [
+    "live: tests that call the real LLM (slow and cost money)",
+    "slow: tests that take more than 5 seconds",
+]
