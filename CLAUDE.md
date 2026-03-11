@@ -105,6 +105,7 @@ Check for skills before any action. If there's a 1% chance a skill applies, invo
 | Vault health — orphans, links, drift, synthesis gaps | `/codelord:health` |
 | "What connects to [[X]]?" or "Where does [[X]] lead?" | `/codelord:graph backward/forward [[X]]` |
 | Check spec/vault/code divergence | `/codelord:drift` |
+| Sync docs/specs after code changes | `/codelord:sync` |
 
 ### superpowers skills (recommended companion — install at https://github.com/obra/superpowers)
 
@@ -126,6 +127,12 @@ codelord handles WHAT to build and WHAT was learned. superpowers handles HOW to 
 
 Vault path is stored in `.codelord-config` in the plugin root after running `/codelord:setup`.
 This file is gitignored — each user has their own local copy.
+
+## Session Persistence
+
+Before any commit, push, or PR creation, run `/codelord:done` to persist session knowledge.
+After `/codelord:done`, run `/codelord:index` if any vault notes were created or modified during the session.
+This is mandatory — no commit goes out without the vault being updated first.
 
 ## Three Daily Habits
 

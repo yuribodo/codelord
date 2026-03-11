@@ -1,0 +1,10 @@
+anthropic>=0.40.0
+google-generativeai>=0.8.0
+sentence-transformers>=3.0.0
+sqlite-vec>=0.1.6
+leidenalg>=0.10.0
+igraph>=0.11.0
+rapidfuzz>=3.0.0
+tiktoken>=0.7.0
+numpy>=1.26.0
+pyyaml>=6.0

@@ -21,6 +21,16 @@ Desktop.ini
 # Dependencies
 node_modules/
 
+# Python
+generators/graphrag/venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Test artifacts
+*.db
+test_graph.html
+
 # Logs
 *.log
 npm-debug.log*
