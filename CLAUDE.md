@@ -128,6 +128,12 @@ codelord handles WHAT to build and WHAT was learned. superpowers handles HOW to 
 Vault path is stored in `.codelord-config` in the plugin root after running `/codelord:setup`.
 This file is gitignored — each user has their own local copy.
 
+## Session Persistence
+
+Before any commit, push, or PR creation, run `/codelord:done` to persist session knowledge.
+After `/codelord:done`, run `/codelord:index` if any vault notes were created or modified during the session.
+This is mandatory — no commit goes out without the vault being updated first.
+
 ## Three Daily Habits
 
 1. **Start:** `/codelord:vault` — load project context

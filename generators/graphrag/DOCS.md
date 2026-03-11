@@ -811,16 +811,33 @@ This metadata is used by `/codelord:index --status` and the staleness check (>7 
 ```python
 @dataclass
 class SearchResult:
-    mode: str = ""                    # "local", "global", or "raw"
-    entities: List[dict] = ...        # found entities (local)
-    relationships: List[dict] = ...   # connections (local)
-    community_summary: str = ""       # cluster summary (local)
-    chunks: List[dict] = ...          # excerpts from original notes
-    global_answer: str = ""           # synthesized answer (global)
-    themes: List[str] = ...           # identified themes (global)
-    source_notes: List[str] = ...     # source notes (both)
-    query_time_ms: int = 0            # response time
+    mode: str = ""                           # "local", "global", or "raw"
+    entities: List[dict] = ...               # found entities (local)
+    relationships: List[dict] = ...          # connections (local)
+    community_summaries: List[dict] = ...    # list of {id, summary} per cluster (local)
+    community_summary: str = ""              # backwards compat — first summary
+    chunks: List[dict] = ...                 # excerpts from original notes
+    global_answer: str = ""                  # synthesized answer (global)
+    themes: List[str] = ...                  # identified themes (global)
+    bridge_prompts: List[dict] = ...         # MAP prompts for bridge mode (global)
+    source_notes: List[str] = ...            # source notes (both)
+    query_time_ms: int = 0                   # response time
 ```
+
+### Embedding model cache
+
+```python
+_embedding_model = None
+
+def _get_embedding_model():
+    global _embedding_model
+    if _embedding_model is None:
+        from sentence_transformers import SentenceTransformer
+        _embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+    return _embedding_model
+```
+
+First query loads the model (~8s). Subsequent queries in the same process reuse it (~18ms).
 
 ### classify_query(query, db_path) → "local" | "global"
 
@@ -841,155 +858,70 @@ for (name,) in entities:
 return "local"
 ```
 
-Examples:
-- `"how does JWT work"` → "JWT" is an entity → **local**
-- `"summarize my security patterns"` → "summarize" is a global signal → **global**
-- `"how do I approach error handling"` → "how do I approach" is a global signal → **global**
-
 ### search(query, vault_path, db_path, mode, llm_client) — entry point
 
-```python
-def search(query, vault_path, db_path=None, mode="auto", llm_client=None):
-    # Raw: always works, no index needed
-    if mode == "raw":
-        return _raw_search(query, vault_path, start)
+Routes to `_local_search`, `_global_search`, or `_raw_search`. Falls back to raw if index doesn't exist.
 
-    # If index doesn't exist, fall back to raw
-    if not Path(db_path).exists():
-        if mode == "auto":
-            return _raw_search(query, vault_path, start)
+### _local_search — multi-cluster graph traversal
 
-    # Auto-classification
-    if mode == "auto":
-        mode = classify_query(query, db_path)
-
-    # Route
-    if mode == "local":
-        return _local_search(...)
-    elif mode == "global":
-        return _global_search(...)
-```
-
-### _local_search — specific search
-
-Step-by-step algorithm:
+The original implementation used a single KNN hit and stopped if it was an orphan (degree=0). The rewrite collects up to 3 non-overlapping entity clusters:
 
 ```
-1. Embed the query
-   "how does JWT work" → [0.12, -0.45, 0.78, ...]
+1. Embed the query → 384-dim vector
 
-2. KNN via sqlite-vec
-   SELECT entity_id, distance
-   FROM entity_embeddings
-   WHERE embedding MATCH ?
-   ORDER BY distance LIMIT 5
-   → Finds: "JWT" (dist=0.3), "OAuth" (dist=0.8), ...
+2. KNN via sqlite-vec (top 10 candidates, not 5)
 
-3. Get the nearest entity: "JWT"
-   → id, name, type, description, community_l1
+3. For each candidate, check degree:
+   - degree=0 (orphan) → skip, remember as fallback
+   - degree>0 → traverse depth-2 subgraph
 
-4. Depth-2 traversal
-   JWT → Redis (direct neighbor)
-       → rate-limiting (direct neighbor)
-   Redis → PostgreSQL (neighbor of neighbor)
-   rate-limiting → logging-pattern (neighbor of neighbor)
+4. Collect up to 3 clusters from different KNN hits
+   - Each cluster gets its own community summary
+   - visited_global set prevents overlap between clusters
 
-5. Community summary
-   If JWT is in L1-0, fetch the summary for L1-0
+5. If ALL candidates are orphans → use best orphan + its community summary
 
-6. Source chunks
-   Fetch chunks that mention each found entity
+6. Collect source chunks for all entities across all clusters
 ```
 
-**Depth-2 traversal:**
-```python
-visited = {entity[0]}                         # set of already-visited nodes
-neighbors = _get_neighbors(conn, entity[0])   # direct neighbors
-for n_id, n_name, ... in neighbors:
-    if n_id not in visited:
-        visited.add(n_id)
-        result.entities.append(...)
-        # Depth 2: neighbors of neighbors
-        for n2_id, n2_name, ... in _get_neighbors(conn, n_id):
-            if n2_id not in visited:
-                visited.add(n2_id)
-                result.entities.append(...)
+**_traverse_cluster(conn, root_entity, visited_global):**
+
+Extracts a depth-2 subgraph from a root entity. Returns `(entities, relationships)`. Updates `visited_global` in-place to prevent overlap with other clusters.
+
+**Result sizes (before → after):**
+- "how do skills work": 1 entity → 39 entities, 0 rels → 36 rels, 0 communities → 3
+- "atomic notes vault": 1 entity → 44 entities
+
+### _global_search — thematic search with three tiers
+
+The search tries three approaches in order:
+
+**Tier 1: LLM provided** — full MAP/REDUCE via `_global_search_with_llm`:
+```
+1. KNN on community embeddings (top 20, filter by distance < 1.4)
+2. MAP (parallel): Haiku scores each community's relevance (SCORE: 0-100)
+3. REDUCE: Sonnet synthesizes partial answers into final response
 ```
 
-The `visited` set prevents cycles (A→B→A) and duplicates.
+**Tier 2: API key available** — creates `anthropic.Anthropic()` client, runs Tier 1.
+
+**Tier 3: No LLM available** — `_global_search_fallback`:
+Returns the top 5 community summaries ranked by embedding similarity, with source notes. No LLM calls, no synthesis — just direct retrieval. Works in Claude Code context where no API key is exposed.
 
 ### _get_neighbors — bidirectional lookup
 
 ```python
 def _get_neighbors(conn, node_id):
-    # OUTGOING edges: this node → others
-    rows = conn.execute(
-        "SELECT n.id, n.name, ... FROM edges e "
-        "JOIN nodes n ON e.target_id = n.id "
-        "WHERE e.source_id = ?", (node_id,)
-    ).fetchall()
-
-    # INCOMING edges: others → this node
-    rows += conn.execute(
-        "SELECT n.id, n.name, ... FROM edges e "
-        "JOIN nodes n ON e.source_id = n.id "
-        "WHERE e.target_id = ?", (node_id,)
-    ).fetchall()
-
-    return rows
+    # OUTGOING: this node → others
+    # INCOMING: others → this node
+    return outgoing + incoming
 ```
 
-Bidirectional lookup because the graph edges aren't conceptually directed: if JWT "uses" Redis, we also want to find Redis when searching from JWT.
-
-### _global_search — thematic search (MAP-REDUCE)
-
-Algorithm:
-
-```
-1. Embed the query
-2. Find similar communities via sqlite-vec
-   → Filter by threshold (distance < 1.4 ≈ cosine > 0.3)
-
-3. MAP (parallel): for each relevant community
-   → Claude Haiku receives the community summary + the query
-   → Responds with SCORE: [0-100] + partial answer
-   → ThreadPoolExecutor(max_workers=5) runs in parallel
-
-4. Filter score=0, sort by score desc
-
-5. REDUCE: Claude Sonnet receives all partial answers
-   → Synthesizes into a coherent final response
-```
-
-**Parallel MAP:**
-```python
-with ThreadPoolExecutor(max_workers=5) as executor:
-    partial_results = list(executor.map(map_community, communities))
-```
-
-This fires up to 5 Haiku calls simultaneously. For a vault with 30 relevant communities, this reduces time from 30 sequential calls to ~6 "rounds" of 5.
-
-**SCORE parsing:**
-```python
-score_match = re.search(r"SCORE:\s*(\d+)", text)
-score = int(score_match.group(1)) if score_match else 0
-answer = re.sub(r"SCORE:\s*\d+\s*", "", text).strip()  # remove the SCORE from text
-```
+Bidirectional because graph edges aren't conceptually directed.
 
 ### _raw_search — grep fallback
 
-```python
-def _raw_search(query, vault_path, start):
-    terms = query.lower().split()         # ["how", "does", "jwt", "work"]
-
-    for md_file in vault.rglob("*.md"):
-        text = md_file.read_text()
-        text_lower = text.lower()
-        if any(term in text_lower for term in terms):   # any term present
-            result.source_notes.append(rel_path)
-```
-
-Simple substring search. Always works, no index needed, no Python needed, no LLM needed.
+Simple substring search across all vault `.md` files. Always works, no index needed.
 
 ---
 

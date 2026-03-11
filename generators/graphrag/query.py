@@ -1,5 +1,6 @@
 """Query engine: local search, global search, and raw fallback."""
 
+import json
 import os
 import re
 import sqlite3
@@ -13,17 +14,33 @@ from typing import List, Literal, Optional
 from db_schema import open_db
 
 
+# B6: Module-level model cache
+_embedding_model = None
+
+
+def _get_embedding_model():
+    """Return cached embedding model, loading once on first call."""
+    global _embedding_model
+    if _embedding_model is None:
+        from sentence_transformers import SentenceTransformer
+        _embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+    return _embedding_model
+
+
 @dataclass
 class SearchResult:
     mode: str = ""
     # Local search
     entities: List[dict] = field(default_factory=list)
     relationships: List[dict] = field(default_factory=list)
-    community_summary: str = ""
+    community_summaries: List[dict] = field(default_factory=list)  # B3: list of {id, summary}
+    community_summary: str = ""  # backwards compat — first summary
     chunks: List[dict] = field(default_factory=list)
     # Global search
     global_answer: str = ""
     themes: List[str] = field(default_factory=list)
+    # B4: bridge data for global search
+    bridge_prompts: List[dict] = field(default_factory=list)
     # Both
     source_notes: List[str] = field(default_factory=list)
     query_time_ms: int = 0
@@ -66,12 +83,10 @@ def classify_query(query: str, db_path: str) -> str:
     """Classify a query as 'local' or 'global'."""
     query_lower = query.lower()
 
-    # Check for global signals
     for signal in GLOBAL_SIGNALS:
         if signal in query_lower:
             return "global"
 
-    # Check for entity name match
     try:
         conn = sqlite3.connect(db_path)
         entities = conn.execute("SELECT name FROM nodes").fetchall()
@@ -83,7 +98,6 @@ def classify_query(query: str, db_path: str) -> str:
     except Exception:
         pass
 
-    # Default: try embedding similarity
     return "local"
 
 
@@ -98,7 +112,7 @@ def search(
     Search the vault using GraphRAG.
     mode="auto": classify and route.
     mode="local": entity resolution + graph traversal.
-    mode="global": community map-reduce.
+    mode="global": community map-reduce (or bridge/fallback).
     mode="raw": grep fallback.
     """
     start = time.time()
@@ -106,22 +120,19 @@ def search(
     if db_path is None:
         db_path = str(Path(vault_path) / ".graphrag" / "index.db")
 
-    # Raw mode: always works without index
     if mode == "raw":
         return _raw_search(query, vault_path, start)
 
-    # Check index exists
     if not Path(db_path).exists():
         if mode == "auto":
             return _raw_search(query, vault_path, start)
         return SearchResult(mode=mode, query_time_ms=_elapsed(start))
 
-    # Auto-classify
     if mode == "auto":
         mode = classify_query(query, db_path)
 
     if mode == "local":
-        return _local_search(query, db_path, vault_path, start, llm_client)
+        return _local_search(query, db_path, vault_path, start)
     elif mode == "global":
         return _global_search(query, db_path, vault_path, start, llm_client)
 
@@ -129,24 +140,22 @@ def search(
 
 
 def _local_search(
-    query: str, db_path: str, vault_path: str, start: float, llm_client=None,
+    query: str, db_path: str, vault_path: str, start: float,
 ) -> SearchResult:
-    """Local search: embed query -> KNN -> graph traversal -> context."""
+    """Local search: embed query -> KNN -> multi-cluster graph traversal -> context."""
     result = SearchResult(mode="local")
 
     try:
-        from sentence_transformers import SentenceTransformer
-
-        model = SentenceTransformer("all-MiniLM-L6-v2")
+        model = _get_embedding_model()
         query_vec = model.encode(query)
         query_bytes = struct.pack(f"{len(query_vec)}f", *query_vec.tolist())
 
         conn = open_db(db_path)
 
-        # Find nearest entities
+        # KNN: get top 10 candidates (more than needed to skip orphans)
         rows = conn.execute(
             "SELECT entity_id, distance FROM entity_embeddings "
-            "WHERE embedding MATCH ? ORDER BY distance LIMIT 5",
+            "WHERE embedding MATCH ? ORDER BY distance LIMIT 10",
             (query_bytes,),
         ).fetchall()
 
@@ -155,114 +164,152 @@ def _local_search(
             result.query_time_ms = _elapsed(start)
             return result
 
-        top_entity_id = rows[0][0]
+        # B1 + B2: collect up to 3 non-overlapping clusters, skipping orphans
+        visited_global = set()
+        clusters_found = 0
+        best_orphan = None
 
-        # Get entity details
-        entity = conn.execute(
-            "SELECT id, name, type, description, community_l1 FROM nodes WHERE id = ?",
-            (top_entity_id,),
-        ).fetchone()
+        for entity_id, distance in rows:
+            if entity_id in visited_global:
+                continue
 
-        if entity:
-            result.entities.append({
-                "id": entity[0], "name": entity[1],
-                "type": entity[2], "description": entity[3],
-            })
+            entity = conn.execute(
+                "SELECT id, name, type, description, degree, community_l1 "
+                "FROM nodes WHERE id = ?",
+                (entity_id,),
+            ).fetchone()
 
-            # Depth-2 traversal
-            visited = {entity[0]}
-            neighbors = _get_neighbors(conn, entity[0])
-            for n_id, n_name, n_type, n_desc, edge_desc in neighbors:
-                if n_id not in visited:
-                    visited.add(n_id)
-                    result.entities.append({
-                        "id": n_id, "name": n_name,
-                        "type": n_type, "description": n_desc,
-                    })
-                    result.relationships.append({
-                        "source": entity[1], "target": n_name,
-                        "description": edge_desc,
-                    })
+            if not entity:
+                continue
 
-                    # Depth 2
-                    for n2_id, n2_name, n2_type, n2_desc, e2_desc in _get_neighbors(conn, n_id):
-                        if n2_id not in visited:
-                            visited.add(n2_id)
-                            result.entities.append({
-                                "id": n2_id, "name": n2_name,
-                                "type": n2_type, "description": n2_desc,
-                            })
-                            result.relationships.append({
-                                "source": n_name, "target": n2_name,
-                                "description": e2_desc,
-                            })
+            degree = entity[4]
 
-            # Community summary
-            if entity[4]:
+            # B1: skip orphan nodes, but remember the best one as fallback
+            if degree == 0:
+                if best_orphan is None:
+                    best_orphan = entity
+                continue
+
+            # Traverse this cluster
+            cluster_entities, cluster_rels = _traverse_cluster(conn, entity, visited_global)
+            result.entities.extend(cluster_entities)
+            result.relationships.extend(cluster_rels)
+
+            # B3: community summary for this cluster's root entity
+            community_id = entity[5]
+            if community_id:
                 comm = conn.execute(
-                    "SELECT summary FROM communities WHERE id = ?",
-                    (entity[4],),
+                    "SELECT id, summary FROM communities WHERE id = ?",
+                    (community_id,),
                 ).fetchone()
-                if comm and comm[0]:
-                    result.community_summary = comm[0]
+                if comm and comm[1]:
+                    result.community_summaries.append({"id": comm[0], "summary": comm[1]})
 
-            # Source chunks — use canonical entity ID for reliable matching
-            # (entity_ids in chunks stores canonical IDs after graph build)
-            for ent in result.entities:
-                chunks = conn.execute(
-                    """
-                    SELECT c.note_path, c.text
-                    FROM chunks c
-                    WHERE EXISTS (
-                        SELECT 1
-                        FROM json_each(c.entity_ids)
-                        WHERE json_each.value = ?
-                    )
-                    """,
-                    (ent["id"],),
-                ).fetchall()
-                for path, text in chunks:
-                    result.source_notes.append(path)
-                    result.chunks.append({"note_path": path, "text": text[:200]})
+            clusters_found += 1
+            if clusters_found >= 3:
+                break
+
+        # B1: if all candidates were orphans, use best orphan with its community
+        if clusters_found == 0 and best_orphan:
+            result.entities.append({
+                "id": best_orphan[0], "name": best_orphan[1],
+                "type": best_orphan[2], "description": best_orphan[3],
+            })
+            visited_global.add(best_orphan[0])
+            community_id = best_orphan[5]
+            if community_id:
+                comm = conn.execute(
+                    "SELECT id, summary FROM communities WHERE id = ?",
+                    (community_id,),
+                ).fetchone()
+                if comm and comm[1]:
+                    result.community_summaries.append({"id": comm[0], "summary": comm[1]})
+
+        # Backwards compat: first community summary
+        if result.community_summaries:
+            result.community_summary = result.community_summaries[0]["summary"]
+
+        # Collect source chunks for all found entities
+        for ent in result.entities:
+            chunks = conn.execute(
+                "SELECT note_path, text FROM chunks WHERE entity_ids LIKE ?",
+                (f'%{ent["id"]}%',),
+            ).fetchall()
+            for path, text in chunks:
+                result.source_notes.append(path)
+                result.chunks.append({"note_path": path, "text": text[:200]})
 
         result.source_notes = list(set(result.source_notes))
         conn.close()
 
     except Exception:
-        # Fallback to raw on any error
         return _raw_search(query, vault_path, start)
 
     result.query_time_ms = _elapsed(start)
     return result
 
 
+def _traverse_cluster(conn, root_entity, visited_global: set):
+    """Depth-2 traversal from a root entity. Updates visited_global in-place."""
+    entities = []
+    relationships = []
+
+    root_id, root_name, root_type, root_desc = root_entity[0], root_entity[1], root_entity[2], root_entity[3]
+    visited_global.add(root_id)
+    entities.append({
+        "id": root_id, "name": root_name,
+        "type": root_type, "description": root_desc,
+    })
+
+    # Depth 1
+    neighbors = _get_neighbors(conn, root_id)
+    for n_id, n_name, n_type, n_desc, edge_desc in neighbors:
+        if n_id not in visited_global:
+            visited_global.add(n_id)
+            entities.append({
+                "id": n_id, "name": n_name,
+                "type": n_type, "description": n_desc,
+            })
+            relationships.append({
+                "source": root_name, "target": n_name,
+                "description": edge_desc,
+            })
+
+            # Depth 2
+            for n2_id, n2_name, n2_type, n2_desc, e2_desc in _get_neighbors(conn, n_id):
+                if n2_id not in visited_global:
+                    visited_global.add(n2_id)
+                    entities.append({
+                        "id": n2_id, "name": n2_name,
+                        "type": n2_type, "description": n2_desc,
+                    })
+                    relationships.append({
+                        "source": n_name, "target": n2_name,
+                        "description": e2_desc,
+                    })
+
+    return entities, relationships
+
+
 def _global_search(
     query: str, db_path: str, vault_path: str, start: float, llm_client=None,
 ) -> SearchResult:
-    """Global search: community similarity -> MAP -> REDUCE."""
+    """Global search: community similarity -> MAP -> REDUCE (or bridge/fallback)."""
     result = SearchResult(mode="global")
 
-    if llm_client is None:
-        import anthropic
-        llm_client = anthropic.Anthropic()
-
     try:
-        from sentence_transformers import SentenceTransformer
-
-        model = SentenceTransformer("all-MiniLM-L6-v2")
+        model = _get_embedding_model()
         query_vec = model.encode(query)
         query_bytes = struct.pack(f"{len(query_vec)}f", *query_vec.tolist())
 
         conn = open_db(db_path)
 
-        # Find relevant communities via embedding similarity
         rows = conn.execute(
             "SELECT community_id, distance FROM community_embeddings "
             "WHERE embedding MATCH ? ORDER BY distance LIMIT 20",
             (query_bytes,),
         ).fetchall()
 
-        # Filter by threshold (distance < 1.4 roughly corresponds to cosine > 0.3)
         relevant = [(cid, dist) for cid, dist in rows if dist < 1.4]
 
         if not relevant:
@@ -270,14 +317,17 @@ def _global_search(
             result.query_time_ms = _elapsed(start)
             return result
 
-        # Get community summaries
         communities = []
         for cid, dist in relevant:
             row = conn.execute(
                 "SELECT id, summary FROM communities WHERE id = ?", (cid,)
             ).fetchone()
             if row and row[1]:
-                communities.append({"id": row[0], "summary": row[1]})
+                communities.append({"id": row[0], "summary": row[1], "distance": dist})
+
+        # Collect source notes for all relevant communities
+        for comm in communities:
+            _collect_community_sources(conn, comm["id"], result)
 
         conn.close()
 
@@ -285,86 +335,124 @@ def _global_search(
             result.query_time_ms = _elapsed(start)
             return result
 
-        # MAP phase: parallel partial answers
-        def map_community(comm):
-            prompt = MAP_PROMPT.format(
-                community_summary=comm["summary"], query=query
+        # B4: If llm_client provided, do full MAP/REDUCE
+        if llm_client is not None:
+            return _global_search_with_llm(
+                query, communities, result, llm_client, start
             )
+
+        # B4: If no llm_client, try bridge mode — return prompts for caller
+        # Check if anthropic is available and ANTHROPIC_API_KEY is set
+        api_key = os.environ.get("ANTHROPIC_API_KEY")
+        if api_key:
             try:
-                resp = llm_client.messages.create(
-                    model="claude-haiku-4-5-20241022",
-                    max_tokens=300,
-                    messages=[{"role": "user", "content": prompt}],
+                import anthropic
+                llm_client = anthropic.Anthropic()
+                return _global_search_with_llm(
+                    query, communities, result, llm_client, start
                 )
-                text = resp.content[0].text
-                # Parse score
-                score_match = re.search(r"SCORE:\s*(\d+)", text)
-                score = int(score_match.group(1)) if score_match else 0
-                answer = re.sub(r"SCORE:\s*\d+\s*", "", text).strip()
-                return {"score": score, "answer": answer, "community_id": comm["id"]}
             except Exception:
-                return {"score": 0, "answer": "", "community_id": comm["id"]}
+                pass
 
-        with ThreadPoolExecutor(max_workers=5) as executor:
-            partial_results = list(executor.map(map_community, communities))
-
-        # Filter and sort
-        partial_results = [r for r in partial_results if r["score"] > 0]
-        partial_results.sort(key=lambda x: x["score"], reverse=True)
-
-        if not partial_results:
-            result.query_time_ms = _elapsed(start)
-            return result
-
-        # REDUCE phase
-        partial_text = "\n\n".join(
-            f"[Score: {r['score']}] {r['answer']}" for r in partial_results
-        )
-
-        reduce_prompt = REDUCE_PROMPT.format(
-            query=query, partial_answers=partial_text
-        )
-
-        resp = llm_client.messages.create(
-            model="claude-sonnet-4-6-20250514",
-            max_tokens=800,
-            messages=[{"role": "user", "content": reduce_prompt}],
-        )
-        result.global_answer = resp.content[0].text
-
-        # Extract themes from partial results
-        result.themes = [r["community_id"] for r in partial_results[:5]]
-
-        # Collect source notes from relevant communities
-        conn = open_db(db_path)
-        for r in partial_results:
-            cid = r["community_id"]
-            if cid.startswith("L0"):
-                col = "community_l0"
-            elif cid.startswith("L2"):
-                col = "community_l2"
-            else:
-                col = "community_l1"
-            nodes = conn.execute(
-                f"SELECT source_notes FROM nodes WHERE {col} = ?",
-                (cid,),
-            ).fetchall()
-            for (sn,) in nodes:
-                if sn:
-                    import json
-                    try:
-                        for note in json.loads(sn):
-                            result.source_notes.append(note)
-                    except Exception:
-                        pass
-        conn.close()
-        result.source_notes = list(set(result.source_notes))
+        # B5: No LLM available — return community summaries directly
+        return _global_search_fallback(query, communities, result, start)
 
     except Exception as e:
         result.global_answer = f"Error during global search: {e}"
 
     result.query_time_ms = _elapsed(start)
     return result
+
+
+def _global_search_with_llm(query, communities, result, llm_client, start):
+    """Full MAP/REDUCE global search with LLM."""
+    def map_community(comm):
+        prompt = MAP_PROMPT.format(
+            community_summary=comm["summary"], query=query
+        )
+        try:
+            resp = llm_client.messages.create(
+                model="claude-haiku-4-5-20251001",
+                max_tokens=300,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            text = resp.content[0].text
+            score_match = re.search(r"SCORE:\s*(\d+)", text)
+            score = int(score_match.group(1)) if score_match else 0
+            answer = re.sub(r"SCORE:\s*\d+\s*", "", text).strip()
+            return {"score": score, "answer": answer, "community_id": comm["id"]}
+        except Exception:
+            return {"score": 0, "answer": "", "community_id": comm["id"]}
+
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        partial_results = list(executor.map(map_community, communities))
+
+    partial_results = [r for r in partial_results if r["score"] > 0]
+    partial_results.sort(key=lambda x: x["score"], reverse=True)
+
+    if not partial_results:
+        result.query_time_ms = _elapsed(start)
+        return result
+
+    partial_text = "\n\n".join(
+        f"[Score: {r['score']}] {r['answer']}" for r in partial_results
+    )
+
+    reduce_prompt = REDUCE_PROMPT.format(
+        query=query, partial_answers=partial_text
+    )
+
+    resp = llm_client.messages.create(
+        model="claude-sonnet-4-6-20250514",
+        max_tokens=800,
+        messages=[{"role": "user", "content": reduce_prompt}],
+    )
+    result.global_answer = resp.content[0].text
+    result.themes = [r["community_id"] for r in partial_results[:5]]
+
+    result.source_notes = list(set(result.source_notes))
+    result.query_time_ms = _elapsed(start)
+    return result
+
+
+def _global_search_fallback(query, communities, result, start):
+    """B5: Non-LLM fallback — return top community summaries ranked by similarity."""
+    top = communities[:5]
+
+    summaries = []
+    for comm in top:
+        summaries.append(f"**{comm['id']}**: {comm['summary']}")
+
+    result.global_answer = (
+        "No LLM available for synthesis. Top community summaries by relevance:\n\n"
+        + "\n\n".join(summaries)
+    )
+    result.themes = [c["id"] for c in top]
+    result.source_notes = list(set(result.source_notes))
+    result.query_time_ms = _elapsed(start)
+    return result
+
+
+def _collect_community_sources(conn, community_id, result):
+    """Collect source notes from nodes belonging to a community."""
+    if community_id.startswith("L0"):
+        col = "community_l0"
+    elif community_id.startswith("L2"):
+        col = "community_l2"
+    else:
+        col = "community_l1"
+
+    nodes = conn.execute(
+        f"SELECT source_notes FROM nodes WHERE {col} = ?",
+        (community_id,),
+    ).fetchall()
+    for (sn,) in nodes:
+        if sn:
+            try:
+                for note in json.loads(sn):
+                    result.source_notes.append(note)
+            except Exception:
+                pass
 
 
 def _raw_search(query: str, vault_path: str, start: float) -> SearchResult:
@@ -400,7 +488,6 @@ def _get_neighbors(conn, node_id: str):
     """Get immediate neighbors of a node via edges."""
     neighbors = []
 
-    # Outgoing edges
     rows = conn.execute(
         "SELECT n.id, n.name, n.type, n.description, e.description "
         "FROM edges e JOIN nodes n ON e.target_id = n.id "
@@ -409,7 +496,6 @@ def _get_neighbors(conn, node_id: str):
     ).fetchall()
     neighbors.extend(rows)
 
-    # Incoming edges
     rows = conn.execute(
         "SELECT n.id, n.name, n.type, n.description, e.description "
         "FROM edges e JOIN nodes n ON e.source_id = n.id "
