@@ -137,9 +137,32 @@ def build_graph(
                         conn.execute("DELETE FROM edges WHERE source_id = ? OR target_id = ?", (node_id, node_id))
                         conn.execute("DELETE FROM nodes WHERE id = ?", (node_id,))
                     else:
-                        # Node has other sources — just update source_notes
-                        conn.execute("UPDATE nodes SET source_notes = ? WHERE id = ?",
-                                     (json.dumps(remaining), node_id))
+                        # Node has other sources — rebuild description from surviving chunks
+                        surviving_chunks = conn.execute(
+                            "SELECT extraction_json FROM chunks WHERE note_path IN ({})".format(
+                                ",".join("?" * len(remaining))
+                            ),
+                            remaining,
+                        ).fetchall()
+                        rebuilt_descs = []
+                        node_name_lower = None
+                        existing_node = conn.execute("SELECT name FROM nodes WHERE id = ?", (node_id,)).fetchone()
+                        if existing_node:
+                            node_name_lower = existing_node[0].lower().strip()
+                        for (raw,) in surviving_chunks:
+                            if not raw:
+                                continue
+                            try:
+                                data = json.loads(raw)
+                                for e in data.get("entities", []):
+                                    if node_name_lower and e.get("name", "").lower().strip() == node_name_lower:
+                                        if e.get("description") and e["description"] not in rebuilt_descs:
+                                            rebuilt_descs.append(e["description"])
+                            except (json.JSONDecodeError, TypeError):
+                                continue
+                        new_desc = " | ".join(rebuilt_descs) if rebuilt_descs else None
+                        conn.execute("UPDATE nodes SET source_notes = ?, description = ? WHERE id = ?",
+                                     (json.dumps(remaining), new_desc, node_id))
         conn.commit()
 
     # Build chunk_id → note_path map for source_notes population

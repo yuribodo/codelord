@@ -81,9 +81,10 @@ Check `$ARGUMENTS` for flags:
 ## Step 4: Status Mode (--status only)
 
 ```bash
-"$PYTHON" -c "
-import sqlite3, os, time
-db_path = os.path.join('$VAULT_PATH', '.graphrag', 'index.db')
+VAULT_PATH="$VAULT_PATH" "$PYTHON" -c "
+import os, sqlite3, time
+vault_path = os.environ['VAULT_PATH']
+db_path = os.path.join(vault_path, '.graphrag', 'index.db')
 if not os.path.exists(db_path):
     print('No index found. Run /codelord:index to create one.')
 else:
@@ -123,20 +124,20 @@ Build the base command:
 OUTPUT_DIR="$VAULT_PATH/.graphrag"
 BRIDGE_DIR="$OUTPUT_DIR/bridge"
 
-# Base command — bridge mode is the default
-CMD="\"$PYTHON\" \"$GRAPHRAG_DIR/pipeline.py\" --vault \"$VAULT_PATH\" --output \"$OUTPUT_DIR\" --bridge"
+# Base command — bridge mode is the default (use array, not eval)
+CMD=("$PYTHON" "$GRAPHRAG_DIR/pipeline.py" --vault "$VAULT_PATH" --output "$OUTPUT_DIR" --bridge)
 
 # Add flags from arguments:
-# --reset → append --reset
-# --note PATH → append --note "PATH"
-# No flags → append --no-incremental for full reindex
-# --no-bridge → remove --bridge from CMD, run without bridge (requires ANTHROPIC_API_KEY)
+# --reset → CMD+=(--reset)
+# --note PATH → CMD+=(--note "PATH")
+# No flags → CMD+=(--no-incremental) for full reindex
+# --no-bridge → rebuild CMD without --bridge (requires ANTHROPIC_API_KEY)
 ```
 
 ### 5a: Run the pipeline
 
 ```bash
-eval $CMD
+"${CMD[@]}"
 ```
 
 Capture the exit code. If exit code is **0**: pipeline completed without needing LLM calls (all cached). Skip to Step 6.
@@ -194,7 +195,7 @@ Write to `$BRIDGE_DIR/responses.json` using the Write tool.
 ### 5c: Resume Pipeline
 
 ```bash
-eval $CMD --continue
+"${CMD[@]}" --continue
 ```
 
 Check exit code again:

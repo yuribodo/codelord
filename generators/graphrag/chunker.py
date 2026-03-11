@@ -41,6 +41,11 @@ def chunk_notes(
     Notes <= max_tokens: 1 chunk.
     Notes > max_tokens: sliding window with overlap.
     """
+    if max_tokens <= 0:
+        raise ValueError("max_tokens must be > 0")
+    if overlap < 0 or overlap >= max_tokens:
+        raise ValueError("overlap must be >= 0 and < max_tokens")
+
     enc = _get_encoding()
     chunks = []
 

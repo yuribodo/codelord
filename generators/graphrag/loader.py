@@ -20,12 +20,13 @@ class Note:
 
 
 _WIKI_LINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
-_FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)
+_FRONTMATTER_RE = re.compile(r"^---\s*\r?\n(.*?)\r?\n---\s*(?:\r?\n|$)", re.DOTALL)
 _H1_RE = re.compile(r"^#\s+(.+)$", re.MULTILINE)
 
 
 def _parse_frontmatter(text: str) -> tuple:
     """Return (frontmatter_dict, body_without_frontmatter)."""
+    text = text.replace("\r\n", "\n")
     match = _FRONTMATTER_RE.match(text)
     if not match:
         return {}, text

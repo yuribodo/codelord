@@ -60,8 +60,6 @@ def _embed_table(
 ) -> None:
     """Embed rows from a source table into a vec0 virtual table."""
     rows = conn.execute(source_query).fetchall()
-    if not rows:
-        return
 
     # Build map of current source texts by ID
     source_texts = {rid: text for rid, text in rows}
@@ -103,6 +101,9 @@ def _embed_table(
         conn.execute(f"DELETE FROM {vec_table} WHERE {id_column} = ?", (sid,))
     if stale_ids or orphan_ids:
         conn.commit()
+
+    if not rows:
+        return
 
     # Filter to new + stale items
     to_embed = [(rid, text) for rid, text in rows if rid not in existing_ids or rid in stale_ids]

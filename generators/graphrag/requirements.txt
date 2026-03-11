@@ -1,4 +1,5 @@
 anthropic>=0.40.0
+google-generativeai>=0.8.0
 sentence-transformers>=3.0.0
 sqlite-vec>=0.1.6
 leidenalg>=0.10.0

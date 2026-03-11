@@ -89,9 +89,11 @@ def create_schema(db_path: str) -> None:
                 embedding FLOAT[384]
             )
         """)
-    except sqlite3.OperationalError:
-        # Tables already exist
-        pass
+    except sqlite3.OperationalError as e:
+        if "already exists" in str(e):
+            pass
+        else:
+            raise
 
     # Migrate: add source_note column to edges if missing (existing DBs)
     cols = {row[1] for row in conn.execute("PRAGMA table_info(edges)").fetchall()}

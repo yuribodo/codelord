@@ -23,15 +23,19 @@ def detect_communities(db_path: str) -> None:
     """
     conn = sqlite3.connect(db_path)
 
-    # Load nodes and edges
-    nodes = conn.execute("SELECT id, name FROM nodes").fetchall()
+    # Load nodes and edges (ordered for deterministic Leiden)
+    nodes = conn.execute("SELECT id, name FROM nodes ORDER BY id").fetchall()
     edges = conn.execute(
-        "SELECT source_id, target_id, weight FROM edges"
+        "SELECT source_id, target_id, weight FROM edges ORDER BY source_id, target_id"
     ).fetchall()
+
+    # Clear existing communities before any path
+    conn.execute("DELETE FROM communities")
 
     if len(nodes) < 2:
         # Trivial graph: single community per level
-        _handle_small_graph(conn, nodes)
+        if nodes:
+            _handle_small_graph(conn, nodes)
         conn.commit()
         conn.close()
         return
@@ -54,9 +58,6 @@ def detect_communities(db_path: str) -> None:
     if valid_edges:
         g.add_edges(valid_edges)
         g.es["weight"] = weights
-
-    # Clear existing communities
-    conn.execute("DELETE FROM communities")
 
     # Run Leiden at each resolution
     community_assignments = {}  # level -> {node_db_id: community_id}

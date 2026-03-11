@@ -1,4 +1,5 @@
 ---
+description: Three-layer testing pyramid covering unit, integration, and e2e strategies
 tags: [quality, testing, pattern]
 created: 2024-02-15
 ---

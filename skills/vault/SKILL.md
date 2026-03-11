@@ -80,7 +80,10 @@ Then execute a raw grep search (same as `--raw` mode) instead, and present resul
 
 **If `PYTHON` is set:**
 ```bash
-echo '{"query":"QUERY_TEXT","vault_path":"VAULT_PATH_VALUE","graphrag_dir":"GRAPHRAG_DIR_VALUE","mode":"MODE"}' | "$PYTHON" -c "
+# Build JSON payload safely from shell variables (handles backslashes, quotes, special chars)
+JSON_INPUT=$("$PYTHON" -c "import json,sys; print(json.dumps({'query': sys.argv[1], 'vault_path': sys.argv[2], 'graphrag_dir': sys.argv[3], 'mode': sys.argv[4]}))" "$QUERY_TEXT" "$VAULT_PATH" "$GRAPHRAG_DIR" "$MODE")
+
+echo "$JSON_INPUT" | "$PYTHON" -c "
 import sys, json
 args = json.load(sys.stdin)
 sys.path.insert(0, args['graphrag_dir'])
@@ -103,10 +106,7 @@ print(json.dumps({
 "
 ```
 
-**When constructing the JSON input**, use proper JSON escaping for all values:
-- Backslashes in paths must be doubled (e.g., `C:\\Users\\...`)
-- Single quotes and special characters in the query must be JSON-escaped
-- The safest approach: build the JSON string using `jq` or a shell heredoc with `python -c "import json; print(json.dumps(...))"` if the values contain unusual characters
+**Note**: The JSON payload is built via `json.dumps` in Python so all values (backslashes, quotes, special characters) are properly escaped. No manual string interpolation needed.
 
 4. Present results:
 

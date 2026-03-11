@@ -14,6 +14,16 @@ from db_schema import create_schema
 BRIDGE_EXIT_CODE = 42
 
 
+class PipelineError(Exception):
+    """Raised when the pipeline cannot proceed."""
+    pass
+
+
+class BridgeHandoffRequired(Exception):
+    """Raised when bridge mode needs Claude Code to process prompts."""
+    pass
+
+
 @dataclass
 class PipelineResult:
     success: bool = False
@@ -87,8 +97,7 @@ def run_pipeline(
             llm_client = anthropic.Anthropic()
             print("Using Anthropic as LLM backend")
         else:
-            print("ERROR: Set GEMINI_API_KEY or ANTHROPIC_API_KEY")
-            sys.exit(1)
+            raise PipelineError("Set GEMINI_API_KEY or ANTHROPIC_API_KEY")
 
     # Determine since timestamp for incremental
     since = 0.0
@@ -243,7 +252,7 @@ def run_pipeline(
                 _write_bridge_prompts(output, prompts)
                 _save_checkpoint(checkpoint_path, completed, bridge_stage="extract")
                 print(f"  Exported {len(prompts)} prompts to bridge/prompts.json")
-                sys.exit(BRIDGE_EXIT_CODE)
+                raise BridgeHandoffRequired("extract")
             else:
                 # All chunks cached, no LLM needed
                 result.entities_created = len(entities)
@@ -325,7 +334,16 @@ def run_pipeline(
                     conn.commit()
                     conn.close()
                 else:
-                    _reload_cached_extraction(chunk.id, db_path, entities, relationships, Entity, Relationship)
+                    # Chunk extracted to nothing — clear stale extraction
+                    conn = sqlite3.connect(db_path)
+                    conn.execute(
+                        "INSERT OR REPLACE INTO chunks (id, note_path, note_title, text, position, entity_ids, extraction_json) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (chunk.id, chunk.note_path, "", chunk.text, chunk.position,
+                         "[]", json.dumps({"entities": [], "relationships": []})),
+                    )
+                    conn.commit()
+                    conn.close()
 
             result.entities_created = len(entities)
             print(f" — {len(entities)} entities, {len(relationships)} relationships")
@@ -397,28 +415,49 @@ def run_pipeline(
             print("Stage 6/7: summarize (bridge — exporting prompts)")
             conn = sqlite3.connect(db_path)
             prompts = []
-            for level in [2, 1, 0]:
+            # Level 2 (leaf): use leaf prompt
+            communities_l2 = conn.execute(
+                "SELECT id FROM communities WHERE level = 2 AND (summary IS NULL OR summary = '')",
+            ).fetchall()
+            for (comm_id,) in communities_l2:
+                prompt_text = build_leaf_prompt(conn, comm_id)
+                if prompt_text:
+                    prompts.append({
+                        "id": comm_id,
+                        "stage": "summarize",
+                        "prompt": prompt_text,
+                    })
+
+            # Levels 1 and 0 (parent): use parent prompt if child summaries exist
+            for level in [1, 0]:
                 communities = conn.execute(
                     "SELECT id FROM communities WHERE level = ? AND (summary IS NULL OR summary = '')",
                     (level,),
                 ).fetchall()
                 for (comm_id,) in communities:
-                    # Use leaf prompt for all levels in bridge v1 to avoid
-                    # dependency on child summaries not yet generated
-                    prompt_text = build_leaf_prompt(conn, comm_id)
+                    prompt_text = build_parent_prompt(conn, comm_id)
                     if prompt_text:
                         prompts.append({
                             "id": comm_id,
                             "stage": "summarize",
                             "prompt": prompt_text,
                         })
+                    else:
+                        # Fallback to leaf prompt if no child summaries yet
+                        prompt_text = build_leaf_prompt(conn, comm_id)
+                        if prompt_text:
+                            prompts.append({
+                                "id": comm_id,
+                                "stage": "summarize",
+                                "prompt": prompt_text,
+                            })
             conn.close()
 
             if prompts:
                 _write_bridge_prompts(output, prompts)
                 _save_checkpoint(checkpoint_path, completed, bridge_stage="summarize")
                 print(f"  Exported {len(prompts)} prompts to bridge/prompts.json")
-                sys.exit(BRIDGE_EXIT_CODE)
+                raise BridgeHandoffRequired("summarize")
             else:
                 completed.append("summarize")
                 _save_checkpoint(checkpoint_path, completed)
@@ -572,19 +611,25 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
-    result = run_pipeline(
-        vault_path=args.vault,
-        output_dir=args.output,
-        incremental=not args.no_incremental,
-        single_note=args.note,
-        reset=args.reset,
-        bridge=args.bridge,
-        continue_bridge=args.continue_bridge,
-    )
+    try:
+        result = run_pipeline(
+            vault_path=args.vault,
+            output_dir=args.output,
+            incremental=not args.no_incremental,
+            single_note=args.note,
+            reset=args.reset,
+            bridge=args.bridge,
+            continue_bridge=args.continue_bridge,
+        )
 
-    if result.success:
-        print(f"\nIndexed {result.notes_processed} notes → "
-              f"{result.entities_created} entities → "
-              f"{result.communities_created} communities")
-    else:
-        print("\nPipeline failed.")
+        if result.success:
+            print(f"\nIndexed {result.notes_processed} notes -> "
+                  f"{result.entities_created} entities -> "
+                  f"{result.communities_created} communities")
+        else:
+            print("\nPipeline failed.")
+    except BridgeHandoffRequired:
+        sys.exit(BRIDGE_EXIT_CODE)
+    except PipelineError as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)

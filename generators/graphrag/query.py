@@ -210,8 +210,16 @@ def _local_search(
             # (entity_ids in chunks stores canonical IDs after graph build)
             for ent in result.entities:
                 chunks = conn.execute(
-                    "SELECT note_path, text FROM chunks WHERE entity_ids LIKE ?",
-                    (f'%{ent["id"]}%',),
+                    """
+                    SELECT c.note_path, c.text
+                    FROM chunks c
+                    WHERE EXISTS (
+                        SELECT 1
+                        FROM json_each(c.entity_ids)
+                        WHERE json_each.value = ?
+                    )
+                    """,
+                    (ent["id"],),
                 ).fetchall()
                 for path, text in chunks:
                     result.source_notes.append(path)
